@@ -27,6 +27,14 @@ describe('plantillas de los correos de acceso (QA-039)', () => {
     expect(html).not.toMatch(/supabase/i);
   });
 
+  it.each(TEMPLATES)('$key: lleva el logo oficial (GarSer oscuro, .es verde) y no el texto mal coloreado', ({ key }) => {
+    const html = read(`${key}.html`);
+    expect(html).toContain('src="https://garser.es/garser-logo.png"');
+    expect(html).toContain('alt="GarSer.es"');
+    // Antes se escribía «Gar<verde>Ser</verde>.es»: la marca es GarSer oscuro + .es verde.
+    expect(html).not.toMatch(/Gar<span/);
+  });
+
   it.each(TEMPLATES)('$key: tiene asunto en español y apunta a su fichero en config.toml', ({ key }) => {
     const section = new RegExp(`\\[auth\\.email\\.template\\.${key}\\]\\s*subject = "([^"]+)"\\s*content_path = "\\./supabase/templates/${key}\\.html"`).exec(config);
     expect(section, `config.toml sin [auth.email.template.${key}]`).not.toBeNull();

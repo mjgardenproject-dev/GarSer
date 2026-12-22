@@ -40,6 +40,7 @@ import { companyLicenseEmailCopy, holderLicenseEmailCopy, licenseRequestEmailCop
 import { isInternalServiceCaller, presentedToken } from '../_shared/functionAuth.ts';
 import { pushForEmail } from '../_shared/pushDelivery.ts';
 import { adminReviewEmailCopy, isAdminReviewKind } from '../_shared/adminReviewEmailCopy.ts';
+import { isQuoteEmailType, quoteEmailCopy, QUOTE_EMAIL_REQUIRED_STATUS, type QuoteEmailPayload, type QuoteEmailType } from '../_shared/quoteEmailCopy.ts';
 import { loadAdminRecipients, loadAdminReviewItem, loadPendingCounts } from '../_shared/adminReviewNotification.ts';
 
 const corsHeaders = {
@@ -101,7 +102,10 @@ type EmailType =
   // Avisos al ADMINISTRADOR (2026-11-04): algo espera su revisión (solicitud de alta de jardinero o de
   // empresa, carnet fitosanitario, incidencia). Solo desde la cola del servidor; los destinatarios
   // salen de la base de datos y el estado se comprueba otra vez al enviar.
-  | 'admin_review_needed';
+  | 'admin_review_needed'
+  // Servicios por presupuesto (2026-12-22): solicitud, respuesta, recordatorios y cierres. Solo desde
+  // la cola del servidor, que trae dentro el contenido.
+  | QuoteEmailType;
 
 interface EmailPayload {
   /**
@@ -758,6 +762,58 @@ Deno.serve(async (req) => {
         if (!sent.ok) throw new Error(sent.error || 'Error sending email via Brevo');
       }
       await pushForEmail(admin, recipientEmail, copy.subject, copy.intro, licenseOpts.cta?.url);
+      return new Response(JSON.stringify({ success: true, sent: 1, mock: !SMTP_USER || !SMTP_PASS }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    } else if (isQuoteEmailType(type)) {
+      if (!admin || !isInternalServiceCaller(req)) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const skip = (why: string) => new Response(JSON.stringify({ success: true, skipped: why }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+      const content = payload as unknown as QuoteEmailPayload & { user_id?: string };
+      // Un aviso que ya no es verdad (contestó mientras salía el recordatorio, ya reservó…) no se manda.
+      const required = QUOTE_EMAIL_REQUIRED_STATUS[type];
+      if (required) {
+        const { data: row, error: rowError } = await admin.from('quote_requests').select('status').eq('id', String(content.request_id || '')).maybeSingle();
+        if (rowError) throw rowError;
+        if (row?.status !== required) return skip('stale');
+      }
+      const recipientId = String(user_id || '');
+      const [{ data: recipientUser }, { data: person }, { data: provider }] = await Promise.all([
+        admin.auth.admin.getUserById(recipientId),
+        admin.from('profiles').select('full_name').eq('user_id', recipientId).maybeSingle(),
+        admin.from('gardener_profiles').select('provider_kind').eq('user_id', recipientId).maybeSingle(),
+      ]);
+      const recipientEmail = recipientUser?.user?.email || '';
+      // Una cuenta dada de baja tiene un correo anónimo: no se le escribe.
+      if (!recipientEmail || recipientEmail.endsWith('@garser.invalid')) return skip('no_email');
+      const copy = quoteEmailCopy(type, content, { name: person?.full_name, isCompany: provider?.provider_kind === 'company' });
+      const quoteOpts: Parameters<typeof renderBrandedEmail>[0] = {
+        title: copy.subject,
+        heading: copy.heading,
+        intro: copy.intro,
+        bodyHtml: copy.pairs.length ? detailRows(copy.pairs) : undefined,
+        cta: { label: copy.ctaLabel, url: `${BRAND.site}${copy.ctaPath}` },
+        footerNote: copy.footerNote || undefined,
+      };
+      if (!SMTP_USER || !SMTP_PASS) {
+        console.log('MOCK EMAIL SEND (faltan SMTP_USER/SMTP_PASS):', { to: recipientEmail, type, subject: copy.subject, intro: copy.intro, pairs: copy.pairs, cta: quoteOpts.cta?.url });
+      } else {
+        const sent = await sendViaBrevo({
+          to: recipientEmail,
+          subject: copy.subject,
+          html: renderBrandedEmail(quoteOpts),
+          text: renderPlainText({ ...quoteOpts, detailPairs: copy.pairs }),
+          smtpUser: SMTP_USER,
+          smtpPass: SMTP_PASS,
+        });
+        if (!sent.ok) throw new Error(sent.error || 'Error sending email via Brevo');
+      }
+      await pushForEmail(admin, recipientEmail, copy.subject, copy.intro, quoteOpts.cta?.url);
       return new Response(JSON.stringify({ success: true, sent: 1, mock: !SMTP_USER || !SMTP_PASS }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

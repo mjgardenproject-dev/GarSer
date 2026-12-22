@@ -415,7 +415,10 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
     'previousRequestId', r.previous_request_id,
     'bookingId', r.booking_id,
     'createdAt', r.created_at,
-    'photosAvailable', r.photos_deleted_at IS NULL,
+    -- Se mira en Storage: las fotos de una reserva terminada (o compartidas con ella) se borran por su lado.
+    'photosAvailable', r.photos_deleted_at IS NULL AND EXISTS (
+      SELECT 1 FROM public.quote_request_photos p JOIN storage.objects o ON o.bucket_id = 'booking-photos' AND o.name = p.storage_path
+      WHERE p.request_id = r.id),
     'items', (
       SELECT jsonb_agg(jsonb_build_object('serviceId', i.service_id, 'serviceName', s.name, 'mode', i.mode, 'wasteRemoval', i.waste_removal,
           'details', CASE WHEN i.mode = 'instant' THEN private.quote_request_work_details(i.input_payload) END,

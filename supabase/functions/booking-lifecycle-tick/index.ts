@@ -409,6 +409,33 @@ async function releaseOrphanAuthorizations(admin: any, stripeSecret: string | un
   return { expiredAttempts: Number((expired as { expired_attempts?: number } | null)?.expired_attempts || 0), candidates: (rows || []).length, ...counts };
 }
 
+/**
+ * Servicios por presupuesto (2026-12-22) — recordatorios y cierres de las solicitudes. Los decide y
+ * apunta el SQL (`process_due_quote_requests`), con sus avisos en la cola; aquí solo se borran las fotos
+ * que ya no sirven: las de solicitudes cerradas sin reserva hace 30 días y las que se subieron y no se
+ * llegaron a enviar. Si Storage falla, la solicitud sigue en la lista para la próxima vuelta.
+ */
+// deno-lint-ignore no-explicit-any
+async function processQuoteRequests(admin: any) {
+  const { data, error } = await admin.rpc('process_due_quote_requests', { p_limit: 200 });
+  if (error) throw new Error(`process_due_quote_requests: ${error.message}`);
+
+  const { data: rows, error: listError } = await admin.rpc('list_quote_photo_cleanup', { p_limit: 200 });
+  if (listError) throw new Error(`list_quote_photo_cleanup: ${listError.message}`);
+  const tasks = (rows || []) as Array<{ request_id: string | null; storage_path: string | null }>;
+  const paths = Array.from(new Set(tasks.map((task) => task.storage_path).filter(Boolean))) as string[];
+  if (paths.length > 0) {
+    const { error: removeError } = await admin.storage.from('booking-photos').remove(paths);
+    if (removeError) throw new Error(`booking-photos: ${removeError.message}`);
+  }
+  const requestIds = Array.from(new Set(tasks.map((task) => task.request_id).filter(Boolean))) as string[];
+  if (requestIds.length > 0) {
+    const { error: markError } = await admin.from('quote_requests').update({ photos_deleted_at: new Date().toISOString() }).in('id', requestIds);
+    if (markError) throw new Error(`quote_requests.photos_deleted_at: ${markError.message}`);
+  }
+  return { ...(data as Record<string, number>), photosDeleted: paths.length, requestsCleaned: requestIds.length };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -442,6 +469,7 @@ Deno.serve(async (req) => {
     ['orphanAuthorizations', (a: unknown) => releaseOrphanAuthorizations(a, stripeSecret)],
     ['phytosanitaryLicenses', (a: unknown) => expirePhytosanitaryLicenses(a)],
     ['maintenanceNotifications', (a: unknown) => sendMaintenanceNotifications(a, supabaseUrl, serviceKey)],
+    ['quoteRequests', (a: unknown) => processQuoteRequests(a)],
     // PH-04: ficheros de cuentas dadas de baja que no se pudieron borrar al momento.
     ['accountStorageCleanup', (a: unknown) => retryPendingAccountStorageCleanup(a)],
   ] as const) {

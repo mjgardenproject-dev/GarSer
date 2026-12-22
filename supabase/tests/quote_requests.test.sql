@@ -189,6 +189,56 @@ BEGIN
   PERFORM pg_temp.check_that(public.get_quote_request(v_req2) ->> 'closeReason' = 'photos_unclear', 'X2: el cliente no ve el motivo');
   SELECT id INTO v_req2 FROM public.quote_requests WHERE client_id = v_cli AND gardener_id = v_pro2 AND status = 'sent';
   PERFORM pg_temp.check_that(public.close_my_quote_request(v_req2) ->> 'status' = 'withdrawn' AND public.close_my_quote_request(v_req2) ->> 'status' = 'withdrawn', 'X3: retirar dos veces');
+
+  -- T: plazos, recordatorios (una vez cada uno) y fotos.
+  UPDATE public.quote_requests SET status = 'withdrawn', closed_at = now() WHERE status IN ('sent', 'quoted');
+  DELETE FROM public.notification_outbox;
+  v_req := gen_random_uuid(); v_req2 := gen_random_uuid();
+  v_path := format('bookings/%s/%s/plazos.jpg', v_cli, v_req);
+  INSERT INTO storage.objects (bucket_id, name) VALUES ('booking-photos', v_path);
+  INSERT INTO public.quote_requests (id, client_id, gardener_id, status, address, respond_by)
+  VALUES (v_req, v_cli, v_pro, 'sent', 'Calle Falsa 123', now() + interval '3 hours');
+  INSERT INTO public.quote_request_items (request_id, position, service_id, mode) VALUES (v_req, 1, v_shrub, 'quote');
+  INSERT INTO public.quote_request_photos (request_id, service_id, position, storage_path) VALUES (v_req, v_shrub, 1, v_path);
+  PERFORM public.process_due_quote_requests();
+  PERFORM public.process_due_quote_requests();
+  PERFORM pg_temp.check_that((SELECT array_agg(type || ':' || (payload ->> 'user_id')) = ARRAY['quote_request_reminder:' || v_pro] FROM public.notification_outbox), 'T1: el recordatorio de 4 h no sale una vez y al profesional');
+  UPDATE public.quote_requests SET respond_by = now() - interval '1 minute' WHERE id = v_req;
+  PERFORM public.process_due_quote_requests();
+  PERFORM pg_temp.check_that((SELECT status = 'expired' AND closed_at IS NOT NULL FROM public.quote_requests WHERE id = v_req)
+    AND (SELECT count(*) = 2 FROM public.notification_outbox WHERE type IN ('quote_request_expired', 'quote_request_missed')), 'T2: a las 24 h no se cierra o no avisa a los dos');
+
+  INSERT INTO public.quote_requests (id, client_id, gardener_id, status, address, respond_by, answered_at, valid_until, frozen_quote, previous_request_id)
+  VALUES (v_req2, v_cli, v_pro2, 'quoted', 'Calle Falsa 123', now(), now(), now() + interval '20 hours', pg_temp.frozen(v_shrub, 100, 3), v_req);
+  INSERT INTO public.quote_request_items (request_id, position, service_id, mode) VALUES (v_req2, 1, v_shrub, 'quote');
+  INSERT INTO public.quote_request_photos (request_id, service_id, position, storage_path) VALUES (v_req2, v_shrub, 1, v_path);
+  PERFORM public.process_due_quote_requests();
+  PERFORM pg_temp.check_that((SELECT count(*) = 1 FROM public.notification_outbox WHERE type = 'quote_request_expiring' AND payload ->> 'user_id' = v_cli::text), 'T3: no se recuerda al cliente 24 h antes');
+
+  UPDATE public.quote_requests SET closed_at = now() - interval '31 days' WHERE id = v_req;
+  PERFORM pg_temp.check_that((SELECT array_agg(storage_path) = ARRAY[NULL::text] FROM public.list_quote_photo_cleanup() WHERE request_id = v_req), 'T4: se borra una foto que usa otra solicitud viva');
+
+  UPDATE public.quote_requests SET valid_until = now() - interval '1 minute' WHERE id = v_req2;
+  INSERT INTO public.booking_quotes (client_id, gardener_id, service_id, signature, pricing_version, provider_config_version, total_price, estimated_hours, expires_at, quote_request_id)
+  VALUES (v_cli, v_pro2, v_shrub, 'plazos', 'v', 'v', 100, 3, now() + interval '1 hour', v_req2) RETURNING id INTO v_quote2;
+  INSERT INTO public.booking_payment_attempts (quote_id, client_id, gardener_id, service_id, status, quote_signature, selected_date,
+    selected_start_time, duration_hours, service_total_amount_cents, payable_now_amount_cents, stripe_idempotency_key, payment_expires_at)
+  VALUES (v_quote2, v_cli, v_pro2, v_shrub, 'payment_pending', 'plazos', current_date + 3, '10:00', 3, 10000, 1250, 'plazos-' || v_quote2, now() + interval '5 minutes');
+  PERFORM public.process_due_quote_requests();
+  PERFORM pg_temp.check_that((SELECT status = 'quoted' FROM public.quote_requests WHERE id = v_req2), 'T5a: caduca con el cliente pagando');
+  UPDATE public.booking_payment_attempts SET payment_expires_at = now() - interval '1 second' WHERE quote_id = v_quote2;
+  PERFORM public.process_due_quote_requests();
+  PERFORM pg_temp.check_that((SELECT status = 'quote_expired' FROM public.quote_requests WHERE id = v_req2)
+    AND (SELECT count(*) = 2 FROM public.notification_outbox WHERE type IN ('quote_request_quote_expired', 'quote_request_not_booked')), 'T5: a los 7 días no se cierra o no avisa a los dos');
+  UPDATE public.quote_requests SET closed_at = now() - interval '31 days' WHERE id = v_req2;
+  PERFORM pg_temp.check_that((SELECT count(DISTINCT storage_path) = 1 FROM public.list_quote_photo_cleanup() WHERE storage_path = v_path), 'T6: no se borran las fotos a los 30 días');
+  -- Fotos subidas que nunca se enviaron: a los 2 días, y solo esas.
+  INSERT INTO storage.objects (bucket_id, name, created_at) VALUES
+    ('booking-photos', 'drafts/' || v_cli || '/requests/vieja.jpg', now() - interval '3 days'),
+    ('booking-photos', 'drafts/' || v_cli || '/requests/nueva.jpg', now()),
+    ('booking-photos', 'drafts/' || v_cli || '/quotes/x/otra.jpg', now() - interval '3 days');
+  PERFORM pg_temp.check_that((SELECT array_agg(storage_path) = ARRAY['drafts/' || v_cli || '/requests/vieja.jpg'] FROM public.list_quote_photo_cleanup() WHERE request_id IS NULL AND storage_path LIKE 'drafts/' || v_cli || '%'),
+    'T7: las fotos sin enviar no se limpian bien');
   RAISE NOTICE 'ok';
 END $prueba$;
 

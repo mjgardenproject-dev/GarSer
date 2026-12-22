@@ -808,7 +808,6 @@ const DetailsPage: React.FC = () => {
       descriptionRef.current = bookingData.description ?? '';
   }, [bookingData.description]);
   const [analyzing, setAnalyzing] = useState(false);
-  const [aiModel] = useState<'gpt-4o-mini' | 'gemini-2.5-flash'>('gemini-2.5-flash');
   // El nombre decide qué pantalla se pinta. Viene al instante de «Servicios»; si hay que pedirlo
   // (p. ej. al recargar aquí), la página espera con un estado de carga en vez de enseñar la
   // pantalla genérica de fotos y cambiar después a la del servicio.
@@ -2022,7 +2021,6 @@ const DetailsPage: React.FC = () => {
         selectedServiceIds: bookingData.serviceIds,
         photoUrls: targetUrls,
         serviceName: debugService,
-        model: aiModel
       };
       // ---------------------------------------------------------
 
@@ -2032,14 +2030,13 @@ const DetailsPage: React.FC = () => {
         selectedServiceIds: bookingData.serviceIds, 
         photoUrls: targetUrls,
         serviceName: debugService,
-        model: aiModel
       });
       
       // ---------------------------------------------------------
       // DEBUG: Initialize Debug Info
       const currentDebugInfo: AnalysisDebugInfo = {
         service: debugService,
-        model: aiModel,
+        model: res.analysis_v2?.model ?? 'desconocido',
         promptInputs: debugInputs,
         rawResponse: res.rawResponse,
         parsedResponse: res.tareas || res.palmas || res.arboles,
@@ -2572,7 +2569,7 @@ const DetailsPage: React.FC = () => {
         // DEBUG: Capture Error
         setDebugLogs(prev => prev ? ({...prev, errors: [...prev.errors, e]}) : {
             service: debugService,
-            model: aiModel,
+            model: 'desconocido',
             promptInputs: {},
             rawResponse: {},
             parsedResponse: {},
@@ -2945,7 +2942,6 @@ const DetailsPage: React.FC = () => {
              selectedServiceIds: bookingData.serviceIds,
              photoUrls: finalUrls,
              serviceName: 'Corte de césped',
-             model: aiModel
           };
 
           const res = await estimateWorkWithAI(debugInputs);
@@ -2954,7 +2950,7 @@ const DetailsPage: React.FC = () => {
           
           const currentDebugInfo: AnalysisDebugInfo = {
               service: 'Corte de césped',
-              model: aiModel,
+              model: res.analysis_v2?.model ?? 'desconocido',
               promptInputs: debugInputs,
               rawResponse: res.rawResponse,
               parsedResponse: lawnTasks,
@@ -3011,7 +3007,7 @@ const DetailsPage: React.FC = () => {
             photoCount: finalUrls.length,
           });
           setDebugLogs(prev => appendDebugError(
-            prev || createDebugInfo({ service: 'Corte de césped', model: aiModel, promptInputs: {} }),
+            prev || createDebugInfo({ service: 'Corte de césped', model: 'desconocido', promptInputs: {} }),
             e
           ));
           
@@ -3360,7 +3356,6 @@ const DetailsPage: React.FC = () => {
               photoUrls: finalUrls,
               hedgeFaces,
               serviceName: 'Poda de setos',
-              model: aiModel
           };
 
           const res = await estimateWorkWithAI(debugInputs);
@@ -3369,7 +3364,7 @@ const DetailsPage: React.FC = () => {
           // Initialize Debug Info
           const currentDebugInfo: AnalysisDebugInfo = {
               service: 'Poda de setos',
-              model: aiModel,
+              model: res.analysis_v2?.model ?? 'desconocido',
               promptInputs: debugInputs,
               rawResponse: res.rawResponse,
               parsedResponse: res.tareas,
@@ -3475,7 +3470,7 @@ const DetailsPage: React.FC = () => {
             photoCount: zone.faceA.photoUrls.length + zone.faceB.photoUrls.length,
           });
           setDebugLogs(prev => appendDebugError(
-            prev || createDebugInfo({ service: 'Poda de setos', model: aiModel, promptInputs: {} }),
+            prev || createDebugInfo({ service: 'Poda de setos', model: 'desconocido', promptInputs: {} }),
             e
           ));
 
@@ -3727,7 +3722,6 @@ const DetailsPage: React.FC = () => {
              selectedServiceIds: bookingData.serviceIds,
              photoUrls: finalPhotoUrls,
              serviceName: 'Poda de palmeras',
-             model: aiModel
           };
 
           const res = await estimateWorkWithAI(debugInputs);
@@ -3735,7 +3729,7 @@ const DetailsPage: React.FC = () => {
           
           const currentDebugInfo: AnalysisDebugInfo = {
               service: 'Poda de palmeras',
-              model: aiModel,
+              model: res.analysis_v2?.model ?? 'desconocido',
               promptInputs: debugInputs,
               rawResponse: res.rawResponse,
               parsedResponse: res.palmas,
@@ -3808,7 +3802,7 @@ const DetailsPage: React.FC = () => {
             totalPhotoCount: ((group as any).photoUrls || []).length
           });
           setDebugLogs(prev => appendDebugError(
-            prev || createDebugInfo({ service: 'Poda de palmeras', model: aiModel, promptInputs: {} }),
+            prev || createDebugInfo({ service: 'Poda de palmeras', model: 'desconocido', promptInputs: {} }),
             e
           ));
           
@@ -3876,7 +3870,6 @@ const analyzeTreeGroup = async (id: string) => {
              selectedServiceIds: bookingData.serviceIds,
              photoUrls: finalPhotoUrls,
              serviceName: 'Poda de árboles',
-             model: aiModel
           };
 
           const res = await estimateWorkWithAI(debugInputs);
@@ -3885,7 +3878,7 @@ const analyzeTreeGroup = async (id: string) => {
           // Initialize Debug Info
           const currentDebugInfo: AnalysisDebugInfo = {
               service: 'Poda de árboles',
-              model: aiModel,
+              model: res.analysis_v2?.model ?? 'desconocido',
               promptInputs: debugInputs,
               rawResponse: res.rawResponse,
               parsedResponse: res.tareas || res.arboles,
@@ -3938,7 +3931,7 @@ const analyzeTreeGroup = async (id: string) => {
             totalPhotoCount: (group.photoUrls || []).length
           });
           setDebugLogs(prev => appendDebugError(
-            prev || createDebugInfo({ service: 'Poda de árboles', model: aiModel, promptInputs: {} }),
+            prev || createDebugInfo({ service: 'Poda de árboles', model: 'desconocido', promptInputs: {} }),
             e
           ));
           
@@ -4141,7 +4134,6 @@ const analyzeTreeGroup = async (id: string) => {
              selectedServiceIds: bookingData.serviceIds,
              photoUrls: finalUrls,
              serviceName: 'Poda de plantas y arbustos',
-             model: aiModel
           };
 
           const res = await estimateWorkWithAI(debugInputs);
@@ -4150,7 +4142,7 @@ const analyzeTreeGroup = async (id: string) => {
           // Initialize Debug Info
           const currentDebugInfo: AnalysisDebugInfo = {
               service: 'Poda de plantas y arbustos',
-              model: aiModel,
+              model: res.analysis_v2?.model ?? 'desconocido',
               promptInputs: debugInputs,
               rawResponse: res.rawResponse,
               parsedResponse: res.tareas,
@@ -4195,7 +4187,7 @@ const analyzeTreeGroup = async (id: string) => {
             totalPhotoCount: allUrls.length
           });
           setDebugLogs(prev => appendDebugError(
-            prev || createDebugInfo({ service: 'Poda de plantas y arbustos', model: aiModel, promptInputs: {} }),
+            prev || createDebugInfo({ service: 'Poda de plantas y arbustos', model: 'desconocido', promptInputs: {} }),
             e
           ));
           
@@ -4465,7 +4457,7 @@ const analyzeTreeGroup = async (id: string) => {
       
       const currentDebugInfo = createDebugInfo({
         service: 'Servicios fitosanitarios',
-        model: aiModel,
+        model: 'desconocido',
         promptInputs: {
           description: scaleHints,
           photoCount: finalUrls.length,
@@ -4502,7 +4494,6 @@ const analyzeTreeGroup = async (id: string) => {
              selectedServiceIds: bookingData.serviceIds,
              photoUrls: finalUrls,
              serviceName: 'Servicios fitosanitarios',
-             model: aiModel,
              phytosanitary_scopes: currentScope
           });
           const analysis = res.analysis_v2;

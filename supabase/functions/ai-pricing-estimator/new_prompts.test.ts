@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildAnalysisPromptAssembly,
-  DETERMINISTIC_PROMPT_SETTINGS,
-} from './new_prompts';
+import { buildAnalysisPromptAssembly } from './new_prompts';
 
 describe('new_prompts SSOT backend', () => {
-  it('construye prompts con backbone universal y configuracion determinista', () => {
+  it('construye prompts con backbone universal', () => {
     const assembly = buildAnalysisPromptAssembly({
       service_name: 'Desbroce de malas hierbas',
       description: 'Zona con malas hierbas cerca del vallado',
@@ -18,13 +15,6 @@ describe('new_prompts SSOT backend', () => {
     expect(systemPrompt).toContain('MULTI-PHOTO DEDUPLICATION RULES');
     expect(systemPrompt).toContain('razonamiento_transversal');
     expect(systemPrompt).toContain('ELEMENTS_NOT_DETECTED');
-    expect(DETERMINISTIC_PROMPT_SETTINGS).toMatchObject({
-      temperature: 0,
-      topP: 1,
-      topK: 1,
-      frequencyPenalty: 0,
-      presencePenalty: 0,
-    });
   });
 
   it('el prompt de palmeras incluye procedimiento, definiciones operativas y confidences', () => {

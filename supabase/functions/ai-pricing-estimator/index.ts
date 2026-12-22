@@ -1,5 +1,5 @@
 // Supabase Edge Function: análisis visual de jardines con Gemini para estimación de presupuesto.
-// Requiere configurar el secreto GOOGLE_API_KEY (opcional: GEMINI_MODEL).
+// Requiere configurar el secreto GOOGLE_API_KEY (opcionales: GEMINI_MODEL y GEMINI_THINKING_LEVEL).
 //
 // Esta función gasta dinero real (Gemini) y descarga URLs por su cuenta, así que tiene tres
 // puertas antes de llegar al modelo (paso 9):
@@ -13,6 +13,7 @@ import {
   resolveCallerUserId,
   resolveServiceRoleKey,
 } from '../_shared/functionAuth.ts';
+import { extractGeminiText, resolveGeminiModel, resolveThinkingLevel } from './geminiModel.ts';
 import { isAllowedImageUrl, parseInlineImage } from '../_shared/imageSourceGuard.ts';
 import {
   adaptLegacyAnalysisToV2,
@@ -21,7 +22,6 @@ import {
 } from '../../../src/shared/analysisV2.ts';
 import {
   buildAnalysisPromptAssembly,
-  DETERMINISTIC_PROMPT_SETTINGS,
 } from './new_prompts.ts';
 import {
   PALM_SPECIES_HEIGHT_BANDS,
@@ -45,7 +45,7 @@ interface Payload {
   photo_count?: number;
   service_name?: string; // Nombre del servicio (opcional, para lógica específica)
   mode?: 'calculate_palm_pricing' | 'weeding_prompt_quality_check';
-  model?: 'gemini-2.0-flash' | 'gemini-2.5-flash';
+  model?: string; // Solo se atiende a llamantes internos (ver geminiModel.ts)
   palms?: any[]; // Array for palm pricing calculation
   phytosanitary_scopes?: string[]; // Array of selected scopes for Fitosanitarios
   qa_runs?: number;
@@ -63,7 +63,7 @@ const PHYTOSANITARY_TREATMENTS: PhytosanitaryTreatment[] = [
 ];
 
 const PHYTOSANITARY_SERVICE_KEYS = ['fitosanit', 'fitosanit'];
-const DEFAULT_GEMINI_MODEL = (Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash').trim();
+const THINKING_LEVEL = resolveThinkingLevel(Deno.env.get('GEMINI_THINKING_LEVEL'));
 
 function isPhytosanitaryService(serviceName?: string) {
   const lower = String(serviceName || '').toLowerCase();
@@ -90,14 +90,6 @@ function getPhytosanitaryScope(payload: Payload): string[] {
     return ['todo el jardin'];
   }
   return scopes;
-}
-
-function getSelectedGeminiModel(requestedModel?: string | null) {
-  if (requestedModel && requestedModel.startsWith('gemini-')) {
-    return requestedModel;
-  }
-
-  return DEFAULT_GEMINI_MODEL;
 }
 
 function filterPhytosanitaryMetricsByScope(metrics: any, scopes: string[]) {
@@ -994,7 +986,7 @@ async function loadImageForGemini(url: string): Promise<{ mimeType: string; data
   return data ? { mimeType: 'image/jpeg', data } : null;
 }
 
-async function callGemini(messages: any[], requestedModel?: string | null) {
+async function callGemini(messages: any[], modelName: string) {
   const apiKey = Deno.env.get('GOOGLE_API_KEY');
   if (!apiKey) {
     return { tareas: [], reasons: [STANDARD_TECHNICAL_REASONS.providerAuthMissing] };
@@ -1050,9 +1042,7 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
 
   const generationConfig: any = {
     response_mime_type: 'application/json',
-    temperature: DETERMINISTIC_PROMPT_SETTINGS.temperature,
-    topP: DETERMINISTIC_PROMPT_SETTINGS.topP,
-    topK: DETERMINISTIC_PROMPT_SETTINGS.topK,
+    thinkingConfig: { thinkingLevel: THINKING_LEVEL },
   };
 
   const body = {
@@ -1061,10 +1051,9 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
     generationConfig
   };
 
-  const modelName = getSelectedGeminiModel(requestedModel);
-  console.log(`Calling Gemini Model: ${modelName}`);
+  console.log(`Calling Gemini Model: ${modelName} (razonamiento: ${THINKING_LEVEL})`);
 
-  // Implement exponential backoff retry logic for 429
+  // Reintentos con espera creciente: límite de uso (429) o modelo saturado (503).
   let attempts = 0;
   const maxAttempts = 3;
   
@@ -1079,7 +1068,13 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
 
       if (resp.ok) {
           const data = await resp.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+          const text = extractGeminiText(data);
+          const usage = data?.usageMetadata;
+          console.log(`[Gemini] Tokens: entrada ${usage?.promptTokenCount}, respuesta ${usage?.candidatesTokenCount}, razonamiento ${usage?.thoughtsTokenCount}`);
+          if (!text) {
+              console.error(`[Gemini] Respuesta vacía (${data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || 'sin motivo'}).`);
+              return { tareas: [], reasons: [STANDARD_TECHNICAL_REASONS.modelOutputInvalid] };
+          }
           try {
               return JSON.parse(text);
           } catch {
@@ -1088,9 +1083,9 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
           }
       }
 
-      if (resp.status === 429) {
+      if (resp.status === 429 || resp.status === 503) {
           const txt = await resp.text();
-          console.warn(`Gemini 429 Rate Limit (Attempt ${attempts}/${maxAttempts}):`, txt);
+          console.warn(`Gemini ${resp.status} (Attempt ${attempts}/${maxAttempts}):`, txt);
           if (attempts < maxAttempts) {
               // Exponential backoff: 2s, 4s, 8s...
               const delay = 2000 * Math.pow(2, attempts - 1);
@@ -1120,11 +1115,7 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
 
 function getAnalysisModelParams() {
   return {
-    temperature: DETERMINISTIC_PROMPT_SETTINGS.temperature,
-    top_p: DETERMINISTIC_PROMPT_SETTINGS.topP,
-    top_k: DETERMINISTIC_PROMPT_SETTINGS.topK,
-    frequency_penalty: DETERMINISTIC_PROMPT_SETTINGS.frequencyPenalty,
-    presence_penalty: DETERMINISTIC_PROMPT_SETTINGS.presencePenalty,
+    thinking_level: THINKING_LEVEL,
     response_mime_type: 'application/json',
   };
 }
@@ -1139,7 +1130,7 @@ function buildResponseWithAnalysisV2(
     legacyResponse,
     sourcePhotoCount: payload.photo_count,
     provider,
-    model: getSelectedGeminiModel(payload.model),
+    model: payload.model,
     modelParams: getAnalysisModelParams(),
   });
 
@@ -1151,7 +1142,7 @@ function buildResponseWithAnalysisV2(
         legacyResponse: { reasons: [STANDARD_TECHNICAL_REASONS.analysisValidationFailed, ...validationErrors] },
         sourcePhotoCount: payload.photo_count,
         provider: 'internal',
-        model: getSelectedGeminiModel(payload.model),
+        model: payload.model,
         modelParams: {
           ...getAnalysisModelParams(),
           validation_failed: true,
@@ -1192,6 +1183,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // A partir de aquí SÍ se llama a Gemini, así que se cobra. Puerta 1 y 2.
     // ------------------------------------------------------------------
     const internalCaller = isInternalServiceCaller(req);
+    payload.model = resolveGeminiModel({
+      requested: payload.model,
+      internalCaller,
+      configured: Deno.env.get('GEMINI_MODEL'),
+    });
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceRoleKey = resolveServiceRoleKey();
     if (!supabaseUrl || !serviceRoleKey) {
@@ -1273,7 +1269,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       for (let i = 0; i < runs; i++) {
         const messages = buildMessages(qaPayload);
-        const ai = await callGemini(messages, payload.model);
+        const ai = await callGemini(messages, payload.model!);
         rawRuns.push({
           index: i + 1,
           parsed: parseWeedingResult(ai),
@@ -1303,7 +1299,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       const report = {
         service: WEEDING_SERVICE_NAME,
-        temperature: DETERMINISTIC_PROMPT_SETTINGS.temperature,
+        model: payload.model,
+        thinking_level: THINKING_LEVEL,
         runs_requested: runs,
         runs_valid: metrics.sample_size,
         accepted,
@@ -1322,7 +1319,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const messages = buildMessages(payload);
     
     // SOLO GEMINI
-    const ai = await callGemini(messages, payload.model);
+    const ai = await callGemini(messages, payload.model!);
 
     if (isPhytosanitaryService(payload.service_name)) {
       // Devolver la respuesta limpia, ya agregada por Gemini, pero con el middleware de filtrado de scopes

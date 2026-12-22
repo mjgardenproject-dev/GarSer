@@ -201,7 +201,7 @@ const CompanyAgenda: React.FC<{ pendingRequests: number | null; onRefreshExtra?:
       {!!pendingRequests && (
         <Link to="/empresa/solicitudes" className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <Inbox className="h-5 w-5 shrink-0" />
-          <span className="flex-1"><span className="font-semibold">{pendingRequests} {pendingRequests === 1 ? 'solicitud' : 'solicitudes'}</span> por aceptar</span>
+          <span className="flex-1"><span className="font-semibold">{pendingRequests} {pendingRequests === 1 ? 'solicitud' : 'solicitudes'}</span> por responder</span>
           <ChevronRight className="h-4 w-4" />
         </Link>
       )}

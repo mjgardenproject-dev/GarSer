@@ -5,8 +5,10 @@ import { toast } from 'react-hot-toast';
 import PhotoGallery from '../../components/common/PhotoGallery';
 import RefreshButton from '../../components/common/RefreshButton';
 import { useConfirmDialog } from '../../components/common/ConfirmDialog';
+import QuoteAnswerForm from '../../components/quotes/QuoteAnswerForm';
 import QuoteBreakdown from '../../components/quotes/QuoteBreakdown';
 import { formatMoment, quoteServiceNames, quoteStatusLabel, QUOTE_TONE_CLASS } from '../../components/quotes/quoteText';
+import { useProviderMode } from '../../hooks/useProviderMode';
 import { useRefreshOnReturn } from '../../hooks/useRefreshOnReturn';
 import { quoteCloseReasonForClient } from '../../shared/quoteModeCore';
 import { closeQuoteRequest, fetchQuoteRequest, signQuotePhotos, type QuoteRequest } from '../../utils/quoteRequestService';
@@ -29,12 +31,27 @@ const clientStatusText = (request: QuoteRequest): string => {
   }
 };
 
+const providerStatusText = (request: QuoteRequest): string => {
+  const name = request.clientName;
+  switch (request.status) {
+    case 'sent': return `Tienes hasta ${formatMoment(request.respondBy)} para contestar. Después, ${name} podrá pedírselo a otro.`;
+    case 'quoted': return `${name} tiene hasta ${formatMoment(request.validUntil)} para reservarlo. Te avisaremos si lo hace.`;
+    case 'booked': return `${name} lo ha reservado. La dirección y el teléfono están en la reserva.`;
+    case 'rejected': return 'Le dijimos al cliente que no podías hacerlo.';
+    case 'expired': return 'No contestaste en 24 horas y la solicitud se cerró.';
+    case 'quote_expired': return `${name} no lo reservó en 7 días.`;
+    case 'declined': return `${name} ha preferido no seguir adelante.`;
+    default: return `${name} retiró la solicitud antes de que contestaras.`;
+  }
+};
+
 /** Un presupuesto: lo abre el cliente que lo pidió o el profesional al que se lo ha pedido. */
 const QuoteRequestPage: React.FC = () => {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const justSent = Boolean((location.state as { justSent?: boolean } | null)?.justSent);
+  const { isTeam, isApprovedProfessional } = useProviderMode();
   const { openConfirm, confirmDialog } = useConfirmDialog();
   const [request, setRequest] = useState<QuoteRequest | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -74,12 +91,14 @@ const QuoteRequestPage: React.FC = () => {
     },
   });
 
+  const isProvider = request ? request.viewer === 'provider' : isApprovedProfessional;
+  const providerRequests = isTeam ? '/empresa/solicitudes' : '/dashboard?tab=requests';
   const shell = (children: React.ReactNode, refresh = false) => (
     <div className="mx-auto max-w-full py-4 sm:max-w-xl">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <button type="button" onClick={() => navigate('/bookings')} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+        <button type="button" onClick={() => navigate(isProvider ? providerRequests : '/bookings')} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          Mis reservas
+          {isProvider ? 'Solicitudes' : 'Mis reservas'}
         </button>
         {refresh && <RefreshButton onRefresh={load} />}
       </div>
@@ -102,6 +121,50 @@ const QuoteRequestPage: React.FC = () => {
   const label = quoteStatusLabel(request);
   const canResend = ['rejected', 'expired', 'declined', 'quote_expired', 'withdrawn'].includes(request.status) && request.photosAvailable;
   const several = request.items.length > 1;
+  const asked = (
+    <section aria-labelledby="quote-request-title" className={card}>
+      <h2 id="quote-request-title" className="text-base font-semibold text-gray-900">{request.viewer === 'client' ? 'Lo que has pedido' : `Lo que pide ${request.clientName}`}</h2>
+      <ul className="mt-2 space-y-3">
+        {request.items.map((item) => (
+          <li key={item.serviceId}>
+            {several && <p className="text-sm font-semibold text-gray-800">{item.serviceName}</p>}
+            {item.mode === 'quote' && item.wasteRemoval && <p className="text-sm text-gray-600">Con retirada de restos</p>}
+            {item.mode === 'quote' && <div className="mt-1"><PhotoGallery urls={photos.filter((photo) => photo.serviceId === item.serviceId).map((photo) => photo.url)} /></div>}
+          </li>
+        ))}
+      </ul>
+      {!request.photosAvailable && <p className="mt-2 text-sm text-gray-600">Las fotos ya se han borrado.</p>}
+      {request.note && <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-gray-700">«{request.note}»</p>}
+      {request.address && <p className="mt-3 break-words text-sm text-gray-600">{request.address}</p>}
+    </section>
+  );
+
+  if (request.viewer !== 'client') {
+    const place = [request.areaLabel, request.distanceKm === null ? '' : `a ${request.distanceKm < 1 ? 'menos de 1' : Math.round(request.distanceKm)} km de ti`].filter(Boolean).join(', ');
+    return shell(
+      <>
+        <section className={card}>
+          <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${QUOTE_TONE_CLASS[label.tone]}`}>{label.text}</span>
+          <h1 className="mt-2 text-xl font-bold leading-7 text-gray-900">{quoteServiceNames(request)}</h1>
+          <p className="mt-0.5 text-sm text-gray-600">{[request.clientName, place].filter(Boolean).join(' · ')}</p>
+          {request.viewer === 'provider' && <p className="mt-3 text-sm leading-6 text-gray-800">{providerStatusText(request)}</p>}
+          {request.viewer === 'provider' && request.status === 'booked' && <Link to={isTeam ? '/empresa' : '/bookings'} className={`${primary} mt-4`}>Ver la reserva</Link>}
+        </section>
+        {asked}
+        {request.viewer === 'provider' && request.status === 'sent' && (
+          <QuoteAnswerForm request={request} onDone={async () => { await load(); window.scrollTo({ top: 0 }); }} />
+        )}
+        {request.quote && (
+          <section aria-labelledby="quote-price-title" className={card}>
+            <h2 id="quote-price-title" className="mb-3 text-base font-semibold text-gray-900">{request.viewer === 'provider' ? 'Tu presupuesto' : `Presupuesto de ${request.providerName}`}</h2>
+            <QuoteBreakdown quote={request.quote} totalLabel={request.viewer === 'provider' ? 'Cobrarás' : undefined} />
+            {request.providerMessage && <p className="mt-3 whitespace-pre-line break-words rounded-xl bg-gray-50 p-3 text-sm leading-6 text-gray-800">«{request.providerMessage}»</p>}
+          </section>
+        )}
+      </>,
+      true,
+    );
+  }
 
   return shell(
     <>
@@ -145,21 +208,7 @@ const QuoteRequestPage: React.FC = () => {
         </div>
       )}
 
-      <section aria-labelledby="quote-request-title" className={card}>
-        <h2 id="quote-request-title" className="text-base font-semibold text-gray-900">Lo que has pedido</h2>
-        <ul className="mt-2 space-y-3">
-          {request.items.map((item) => (
-            <li key={item.serviceId}>
-              {several && <p className="text-sm font-semibold text-gray-800">{item.serviceName}</p>}
-              {item.mode === 'quote' && request.items.length > 0 && item.wasteRemoval && <p className="text-sm text-gray-600">Con retirada de restos</p>}
-              {item.mode === 'quote' && <div className="mt-1"><PhotoGallery urls={photos.filter((photo) => photo.serviceId === item.serviceId).map((photo) => photo.url)} /></div>}
-            </li>
-          ))}
-        </ul>
-        {!request.photosAvailable && <p className="mt-2 text-sm text-gray-600">Las fotos ya se han borrado.</p>}
-        {request.note && <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-gray-700">«{request.note}»</p>}
-        {request.address && <p className="mt-3 break-words text-sm text-gray-600">{request.address}</p>}
-      </section>
+      {asked}
 
       {request.status === 'sent' && (
         <button

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('../../utils/quoteRequestService', () => ({ fetchQuoteRequest: h.fetch, signQuotePhotos: async () => [], closeQuoteRequest: vi.fn(), listQuoteRequests: async () => [] }));
+vi.mock('../../hooks/useProviderMode', () => ({ useProviderMode: () => ({ isTeam: false, isApprovedProfessional: false }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: {} }));
 
 import QuoteRequestPage from './QuoteRequestPage';
@@ -45,5 +46,14 @@ describe('QuoteRequestPage (cliente)', () => {
     show({ status: 'expired', photosAvailable: false });
     expect(await screen.findByText('No contestó a tiempo')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Pedírselo a otro profesional' })).toBeNull();
+  });
+
+  it('el profesional no ve acciones del cliente ni la dirección, y al esperar al cliente ya no puede contestar', async () => {
+    show({ viewer: 'provider', address: undefined, status: 'quoted', validUntil: '2099-01-09T12:00:00Z', quote: { totalPrice: 97, estimatedHours: 3, breakdown: [], items: [] } });
+    expect(await screen.findByText('Enviado, espera al cliente')).toBeInTheDocument();
+    expect(screen.getByText('Cobrarás')).toBeInTheDocument();
+    expect(screen.getByText('Ana · Marbella, a 2 km de ti')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Elegir día y hora' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Enviar presupuesto|No me encaja/ })).toBeNull();
   });
 });

@@ -68,12 +68,12 @@ const CompanyPanel: React.FC = () => {
   // Solicitudes de reserva por responder (F4): la empresa es el proveedor de sus reservas.
   const loadPendingRequests = useCallback(async () => {
     if (!user?.id) return;
-    const { count } = await supabase
-      .from('bookings')
-      .select('id', { count: 'exact', head: true })
-      .eq('gardener_id', user.id)
-      .eq('status', 'pending');
-    setPendingRequests(count ?? 0);
+    const [{ count }, quotes] = await Promise.all([
+      supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('gardener_id', user.id).eq('status', 'pending'),
+      // También los presupuestos por contestar, que tienen 24 horas de plazo.
+      supabase.rpc('count_pending_quote_requests'),
+    ]);
+    setPendingRequests((count ?? 0) + (Number(quotes.data) || 0));
   }, [user?.id]);
   useEffect(() => { void loadPendingRequests(); }, [loadPendingRequests]);
 

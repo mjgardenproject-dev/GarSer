@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { BookingData, QuoteServiceInput } from '../contexts/BookingContext';
 import type { ServiceMode } from '../hooks/useServiceModes';
-import type { BookingMode, FrozenQuote, QuoteConfig, QuoteRequestStatus } from '../shared/quoteModeCore';
+import type { BookingMode, FrozenQuote, QuoteConfig, QuoteRejectReason, QuoteRequestStatus } from '../shared/quoteModeCore';
 import type { BookingQuoteServiceItem } from '../shared/bookingQuoteCore';
 import { QUOTE_PHOTOS_MIN } from '../shared/quoteModeCore';
 import { buildBookingOriginPayload, invokeAuthority, snapshotServiceInput } from './bookingAuthorityService';
@@ -163,3 +163,19 @@ export interface QuoteAnswerSetup {
   instant: { totalPrice: number; estimatedHours: number; items: Array<BookingQuoteServiceItem & { serviceName?: string }> } | null;
   instantMissing: boolean;
 }
+
+/** Las tarifas del profesional y la parte con precio al momento, para preparar la respuesta. */
+export const prepareQuoteAnswer = (requestId: string): Promise<QuoteAnswerSetup> =>
+  invokeAuthority({ action: 'quote_request_prepare', requestId });
+
+/** Envía horas y precio. El importe lo vuelve a calcular el servidor: si no coincide con `expectedTotal`, no se envía. */
+export const answerQuoteRequest = (params: {
+  requestId: string;
+  answers: Array<{ serviceId: string; hours: number; price?: number }>;
+  expectedTotal: number;
+  message: string;
+}): Promise<unknown> => invokeAuthority({ action: 'quote_request_answer', ...params });
+
+export const rejectQuoteRequest = async (requestId: string, reason: QuoteRejectReason, message: string): Promise<void> => {
+  unwrap(await supabase.rpc('reject_quote_request', { p_request_id: requestId, p_reason: reason, p_message: message.trim() || undefined }));
+};

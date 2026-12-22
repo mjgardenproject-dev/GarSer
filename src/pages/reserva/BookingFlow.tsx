@@ -139,7 +139,13 @@ const BookingFlow: React.FC = () => {
   // «revisa y envía», sin precio ni pago. Con todos los servicios normales, nada cambia.
   const serviceIds = bookingData.serviceIds || [];
   const { modes, status: modesStatus, retry: retryModes } = useServiceModes(serviceIds);
-  const asksForQuote = modes.some((mode) => mode.quote);
+  // Un presupuesto ya respondido va directo al pago; cualquier paso anterior es elegir día y hora, en su página.
+  const answeredQuoteId = bookingData.quoteRequestId;
+  const asksForQuote = !answeredQuoteId && modes.some((mode) => mode.quote);
+  const backToSchedule = !isLoading && !linkEntryPending && Boolean(answeredQuoteId) && currentStep < 4;
+  useEffect(() => {
+    if (backToSchedule) navigate(`/presupuestos/${answeredQuoteId}/reservar`, { replace: true });
+  }, [backToSchedule, answeredQuoteId, navigate]);
   const incomplete = asksForQuote ? firstIncompleteService(bookingData, modes) : -1;
   const missingData = !isLoading && currentStep >= 3 && incomplete >= 0;
   const missingProvider = !isLoading && currentStep === 4 && asksForQuote && !bookingData.providerId;
@@ -176,7 +182,7 @@ const BookingFlow: React.FC = () => {
         </div>
       );
     }
-    if (isLoading || linkEntryPending || (needsModes && modesStatus === 'loading') || missingData || missingProvider) {
+    if (isLoading || linkEntryPending || (needsModes && modesStatus === 'loading') || missingData || missingProvider || backToSchedule) {
       return (
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" aria-hidden="true"></div>

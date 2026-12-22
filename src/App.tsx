@@ -89,6 +89,7 @@ const ClientBookingLauncher = lazy(() => import('./components/client/ClientBooki
 const ConfirmServicePage = lazy(() => import('./pages/public/ConfirmServicePage'));
 const BookingIncidentPage = lazy(() => import('./pages/BookingIncidentPage'));
 const QuoteRequestPage = lazy(() => import('./pages/presupuestos/QuoteRequestPage'));
+const QuoteSchedulePage = lazy(() => import('./pages/presupuestos/QuoteSchedulePage'));
 const QuoteResendPage = lazy(() => import('./pages/presupuestos/QuoteResendPage'));
 const BookingsList = lazy(() => import('./components/client/BookingsList'));
 const ClientReviews = lazy(() => import('./components/client/ClientReviews'));
@@ -594,6 +595,7 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
         <Route path="/confirmar-servicio" element={<ConfirmServicePage />} />
         {/* Servicios por presupuesto: lo abre el cliente que lo pidió o el profesional que contesta. */}
         <Route path="/presupuestos/:id" element={<ProtectedRoute><QuoteRequestPage /></ProtectedRoute>} />
+        <Route path="/presupuestos/:id/reservar" element={<ProtectedRoute><QuoteSchedulePage /></ProtectedRoute>} />
         <Route path="/presupuestos/:id/otro" element={<ProtectedRoute><QuoteResendPage /></ProtectedRoute>} />
         <Route
           path="/incidencias/:bookingId"

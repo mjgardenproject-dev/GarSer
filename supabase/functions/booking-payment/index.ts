@@ -1,5 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { releaseOrphanAuthorization } from '../_shared/orphanPaymentRelease.ts';
+import { captureConfirmedQuoteBooking } from '../_shared/quoteBookingCapture.ts';
+import { fixedQuoteFromFrozen, readFrozenQuote } from '../../../src/shared/quoteModeCore.ts';
 import {
   bookingRequiresPhytosanitaryLicense,
   buildProviderWorkerIndex,
@@ -142,6 +144,8 @@ type QuoteRow = {
   items?: Array<{ serviceId: string; serviceName?: string | null; inputPayload?: SerializableBookingData }> | null;
   /** F9: el presupuesto es la propuesta de una visita de un plan de mantenimiento. */
   maintenance_visit_id?: string | null;
+  /** Servicios por presupuesto: la solicitud que respondió el profesional. */
+  quote_request_id?: string | null;
 };
 
 type ActivePriceRow = {
@@ -388,7 +392,8 @@ async function getQuoteRow(
       pricing_snapshot,
       economic_snapshot,
       items,
-      maintenance_visit_id
+      maintenance_visit_id,
+      quote_request_id
     `)
     .eq('id', quoteId)
     .maybeSingle();
@@ -624,6 +629,28 @@ async function revalidateQuoteBeforePayment(
     return { quote, evaluation: null };
   }
 
+  // Servicios por presupuesto: precio y horas son los que respondió el profesional, no los del motor. La
+  // base de datos comprueba que lo firmado es EXACTAMENTE eso, que sigue vigente y que él puede trabajar;
+  // aquí se vuelven a mirar el hueco, el carnet y la comisión, como en cualquier otra reserva.
+  let answered: { fixedQuote: ReturnType<typeof fixedQuoteFromFrozen>; requiresLicense: boolean } | null = null;
+  if (quote.quote_request_id) {
+    const [{ data: intact, error: intactError }, { data: request, error: requestError }] = await Promise.all([
+      admin.rpc('quote_request_quote_is_intact', { p_quote_id: quote.id }),
+      admin.from('quote_requests').select('frozen_quote, requires_license').eq('id', quote.quote_request_id).maybeSingle(),
+    ]);
+    if (intactError || requestError) throw intactError || requestError;
+    const row = request as { frozen_quote: unknown; requires_license: boolean } | null;
+    const frozen = readFrozenQuote(row?.frozen_quote);
+    if (intact !== true || !row || !frozen) {
+      throw new BookingPaymentHttpError({
+        status: 409,
+        code: 'quote_request_unavailable',
+        message: 'Este presupuesto ya no se puede reservar. Ábrelo en «Mis reservas» para ver qué ha pasado.',
+      });
+    }
+    answered = { fixedQuote: fixedQuoteFromFrozen(frozen), requiresLicense: row.requires_license };
+  }
+
   const selectedDate = toIsoDate(quote.selected_date);
   if (!selectedDate || !asString(quote.selected_start_time)) {
     throw new BookingPaymentHttpError({
@@ -648,7 +675,9 @@ async function revalidateQuoteBeforePayment(
     bookingInput: (item.inputPayload || {}) as SerializableBookingData,
     priceRow: await getActivePriceRow(admin, quote.gardener_id, String(item.serviceId)),
   })));
-  const providerConfigVersion = await sha256(providerConfigVersionPayload([priceRow, ...extras.map((extra) => extra.priceRow)]));
+  const providerConfigVersion = answered
+    ? `quote_request:${quote.quote_request_id}`
+    : await sha256(providerConfigVersionPayload([priceRow, ...extras.map((extra) => extra.priceRow)]));
 
   const bookingInput = (quoteItems[0]?.inputPayload || quote.input_payload || {}) as SerializableBookingData;
   // F6 (D10) y F7 (D11): se revalida con las mismas reglas de venta de la empresa que la web
@@ -664,7 +693,7 @@ async function revalidateQuoteBeforePayment(
     gardenerId: quote.gardener_id,
     serviceId: quote.service_id,
     date: selectedDate,
-    requiresLicense: [bookingInput, ...extras.map((extra) => extra.bookingInput)].some(bookingRequiresPhytosanitaryLicense),
+    requiresLicense: Boolean(answered?.requiresLicense) || [bookingInput, ...extras.map((extra) => extra.bookingInput)].some(bookingRequiresPhytosanitaryLicense),
     excludeHoldIds: excludedHoldIds,
     extraServiceIds: extras.map((extra) => extra.serviceId),
   });
@@ -680,6 +709,7 @@ async function revalidateQuoteBeforePayment(
     licenseCheckedPerWorker: resolvedProfile?.provider_kind === 'company',
     allowSplitAcrossWorkers: Boolean(company?.allow_split_jobs),
     maxCrew: Math.max(1, Number(company?.max_crew || 1)),
+    ...(answered ? { ...answered, coverageVerified: true } : {}),
     ...(extras.length > 0 ? {
       mainService: { serviceId: quote.service_id, serviceName: quoteItems[0]?.serviceName || undefined },
       extraServices: extras.map((extra) => ({
@@ -1190,6 +1220,15 @@ async function syncAttemptWithStripePaymentIntent(
         attempt: await getAttemptSummary(admin, attempt.id),
         publishableKey: stripePublishableKey || undefined,
       };
+    }
+    // Presupuesto ya respondido por el profesional: la reserva nace confirmada y se cobra ahora (D2).
+    if (paymentIntentStatus === 'requires_capture') {
+      await captureConfirmedQuoteBooking(admin, {
+        bookingId: confirmed.bookingId,
+        paymentIntentId: resolvedPaymentIntentId,
+        stripeSecret,
+        log: (level, event, context) => persistServerTelemetry(admin, { level, event, userId: attempt.client_id, context }),
+      });
     }
     return {
       attempt: confirmed,

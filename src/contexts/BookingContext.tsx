@@ -66,6 +66,8 @@ export interface BookingData {
    * presupuesto tiene el precio fijo del plan (D19): no se rehace ni se cambia de hora aquí.
    */
   maintenanceVisitId?: string;
+  /** Presupuesto ya respondido que se está reservando: precio, horas y profesional salen de él (los pone el servidor). */
+  quoteRequestId?: string;
   photos: File[];
   bookingPhotoContract?: BookingPhotoContract;
   description: string;

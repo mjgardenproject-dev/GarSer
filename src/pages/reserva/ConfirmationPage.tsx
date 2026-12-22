@@ -120,6 +120,9 @@ const ConfirmationPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { bookingData, resetBooking, setCurrentStep, setBookingData } = useBooking();
+  // Servicios por presupuesto: el profesional ya aceptó al poner precio y horas, así que la reserva nace
+  // confirmada y los gastos de gestión se cobran al momento.
+  const answeredQuote = Boolean(bookingData.quoteRequestId);
   const [serviceNames, setServiceNames] = useState<string[]>([]);
   const [gardenerName, setGardenerName] = useState<string>('');
   const { user } = useAuth();
@@ -217,8 +220,8 @@ const ConfirmationPage: React.FC = () => {
   );
   // QA-055 / QA-084 / QA-129: qué son los gastos de gestión, su porcentaje y que se retienen, ANTES de pagar.
   const feeExplanation = useMemo(
-    () => managementFeeExplanation(quoteEconomics, gardenerName),
-    [quoteEconomics, gardenerName],
+    () => managementFeeExplanation(quoteEconomics, gardenerName, answeredQuote),
+    [quoteEconomics, gardenerName, answeredQuote],
   );
   const authoritativeSnapshotReady = Boolean(
     bookingData.providerId &&
@@ -314,7 +317,7 @@ const ConfirmationPage: React.FC = () => {
 
     bookingCreatedHandledRef.current = dedupeKey;
     clearBookingResumeStorage({ userId: user?.id, includeAnonFallback: true, includeLegacy: true });
-    toast.success(feeWaivedRef.current ? 'Reserva enviada al profesional' : 'Solicitud enviada. Los gastos de gestión quedan retenidos hasta que el profesional acepte.');
+    toast.success(bookingData.quoteRequestId ? 'Reserva confirmada' : feeWaivedRef.current ? 'Reserva enviada al profesional' : 'Solicitud enviada. Los gastos de gestión quedan retenidos hasta que el profesional acepte.');
   };
 
   const resolvePreCheckoutFailure = (error: unknown): PreCheckoutFailureState | null => {
@@ -1614,11 +1617,11 @@ const ConfirmationPage: React.FC = () => {
       return {
         tone: 'blue',
         eyebrow: BOOKING_AMOUNT_LABELS.managementFeeWaived,
-        title: 'Todo listo para enviar tu reserva',
+        title: answeredQuote ? 'Todo listo para confirmar tu reserva' : 'Todo listo para enviar tu reserva',
         detail: 'Esta reserva no tiene gastos de gestión: no pagas nada online. El servicio se lo pagas directamente al profesional.',
         instructions: [
           'Revisa servicio, horario e importe antes de confirmar.',
-          'Al confirmar, la reserva le llega al profesional para que la acepte.',
+          answeredQuote ? 'Al confirmar, el día y la hora quedan reservados.' : 'Al confirmar, la reserva le llega al profesional para que la acepte.',
         ],
         actions: [
           {
@@ -1759,7 +1762,7 @@ const ConfirmationPage: React.FC = () => {
       ? 'Confirmando el pago…'
     : showPaymentSheetPayAction
       // QA-088: es una retención, no un cobro: el botón lo dice.
-      ? `Retener ${payableNowLabel} y enviar`
+      ? answeredQuote ? `Pagar ${payableNowLabel} y reservar` : `Retener ${payableNowLabel} y enviar`
       : isPreparingPayment && isPaymentSheetOpen
         ? 'Preparando pago…'
       : isSubmittingInlinePayment
@@ -1831,14 +1834,16 @@ const ConfirmationPage: React.FC = () => {
                 <CheckCircle2 aria-hidden="true" className="h-9 w-9 text-emerald-600" />
               </div>
               <p className="mt-5 text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">
-                {feeWaived ? 'Reserva enviada' : 'Solicitud enviada · importe retenido'}
+                {answeredQuote ? 'Reserva confirmada' : feeWaived ? 'Reserva enviada' : 'Solicitud enviada · importe retenido'}
               </p>
               <h1 id="booking-success-title" className="mt-3 text-2xl font-semibold text-gray-950 text-balance">
-                Hemos enviado tu reserva al profesional
+                {answeredQuote ? 'Tu reserva está confirmada' : 'Hemos enviado tu reserva al profesional'}
               </h1>
               <p className="mt-3 text-sm leading-6 text-gray-600">
                 {feeWaived
                   ? 'Esta reserva no tiene gastos de gestión: el servicio se lo pagas directamente al profesional. Puedes seguir la reserva desde tu panel.'
+                  : answeredQuote
+                    ? 'Has pagado los gastos de gestión. El servicio se lo pagas directamente al profesional. Puedes seguir la reserva desde tu panel.'
                   : 'Los gastos de gestión quedan retenidos: se cobran cuando el profesional acepte y, si no acepta, se liberan sin cobrarte nada. Puedes seguir la reserva desde tu panel.'}
               </p>
             </div>
@@ -2023,7 +2028,7 @@ const ConfirmationPage: React.FC = () => {
                       {customerPaymentSummary?.feeWaived
                         ? `${feeWaiverReasonText(customerPaymentSummary.feeWaiverReason, gardenerName, { firstRateInUse: Boolean(quoteEconomics?.commission?.firstRateInUse) })} Se lo abonas directamente al profesional al completar el servicio, de la manera que acordéis.`
                         : customerPaymentSummary
-                        ? `Ahora se retienen ${formatEuro(customerPaymentSummary.managementFee)} de gastos de gestión. El resto se lo abonas directamente al profesional al completar el servicio, de la manera que acordéis.`
+                        ? `Ahora ${answeredQuote ? 'pagas' : 'se retienen'} ${formatEuro(customerPaymentSummary.managementFee)} de gastos de gestión. El resto se lo abonas directamente al profesional al completar el servicio, de la manera que acordéis.`
                         : 'El profesional cobrará este importe al completar el servicio de la manera que acordéis.'}
                     </p>
                   </div>
@@ -2181,7 +2186,7 @@ const ConfirmationPage: React.FC = () => {
                   ? 'No pagas nada online'
                   : paymentAttempt?.status === 'reconciliation_required'
                     ? 'No se ha cobrado: la reserva no se creó'
-                    : 'Se retienen ahora; solo se cobran si el profesional acepta'}
+                    : answeredQuote ? 'Se cobran ahora: el profesional ya ha aceptado el trabajo' : 'Se retienen ahora; solo se cobran si el profesional acepta'}
               </p>
             </div>
             <button
@@ -2222,7 +2227,7 @@ const ConfirmationPage: React.FC = () => {
             title="Pago seguro"
             amountCaption="Gastos de gestión"
             amount={payableNowLabel}
-            amountNote="Se retiene con Stripe y solo se cobra si el profesional acepta"
+            amountNote={answeredQuote ? 'Se cobra ahora: el profesional ya ha aceptado el trabajo' : 'Se retiene con Stripe y solo se cobra si el profesional acepta'}
             onClose={closePaymentSheet}
             canClose={canClosePaymentSheet}
             closeButtonRef={paymentSheetCloseButtonRef}

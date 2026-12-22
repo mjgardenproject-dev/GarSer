@@ -2214,8 +2214,9 @@ servidor las une a la reserva al crearse, también si el cliente cierra la web n
 varios servicios. Si algo falla en ese momento, el reloj lo repite en su siguiente pasada. Afecta a césped, setos, árboles y
 palmeras (el desbroce se rellena a mano, sin fotos). Fitosanitarios y arbustos quedan fuera: tendrán su propio paso de fotos.
 
-Requisitos previos, en este orden: migración **`20261222110000_booking_photos_reach_provider.sql`**, funciones **`booking-payment`**,
-**`booking-payment-webhook`** y **`booking-lifecycle-tick`** desplegadas, y después la web (al fusionar la PR).
+Requisitos previos: PR fusionada, migración **`20261222110000_booking_photos_reach_provider.sql`** aplicada y, después, funciones
+**`booking-payment`**, **`booking-payment-webhook`** y **`booking-lifecycle-tick`** desplegadas. Entre la fusión y el despliegue no se
+rompe nada: las fotos esperan guardadas y el reloj las une a su reserva en cuanto esté desplegado.
 
 | # | Qué haces | Debe pasar |
 |---|---|---|

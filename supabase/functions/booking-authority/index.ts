@@ -32,6 +32,13 @@ import {
   type CommissionRpcResult,
 } from '../../../src/shared/commissionEngine.ts';
 import { claimedOriginFor, linkCodeFor } from '../../../src/shared/commissionRules.ts';
+import {
+  handleQuoteRequestAction,
+  loadAnsweredQuote,
+  QuoteRequestError,
+  type AnsweredQuoteContext,
+  type QuoteRequestPayload,
+} from './quoteRequests.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -113,6 +120,11 @@ interface AuthorityPayload {
    * antigua (app instalada sin actualizar) no lo manda y nunca recibe un presupuesto sin gastos.
    */
   clientCapabilities?: { feeWaiver?: number };
+  /**
+   * Reservar un presupuesto ya respondido por el profesional (servicios por presupuesto). Con esto,
+   * profesional, servicios, datos, precio y horas salen de la solicitud guardada y se ignora lo demás.
+   */
+  quoteRequestId?: string;
 }
 
 const FEE_WAIVER_CAPABILITY = 1;
@@ -128,7 +140,7 @@ const FEE_WAIVER_CAPABILITY = 1;
 async function withCommission<T extends { economics: QuotePreview['economics'] }>(
   admin: ReturnType<typeof createClient>,
   quote: T,
-  params: { payload: AuthorityPayload; clientId: string | null; providerId: string },
+  params: { payload: AuthorityPayload; clientId: string | null; providerId: string; answered?: AnsweredQuoteContext | null },
 ): Promise<T> {
   const economics = await applyCommission(
     (fn, args) => admin.rpc(fn, args) as unknown as PromiseLike<CommissionRpcResult>,
@@ -136,9 +148,15 @@ async function withCommission<T extends { economics: QuotePreview['economics'] }
       economics: quote.economics,
       clientId: params.clientId,
       providerId: params.providerId,
-      claimedOrigin: claimedOriginFor(params.payload, params.providerId),
-      // Sin la clave de ESE profesional, el enlace declarado se rechaza (y se anota): no exime.
-      linkCode: linkCodeFor(params.payload, params.providerId),
+      // Presupuesto respondido: el enlace se contrastó al enviar la solicitud y vale lo de entonces.
+      ...(params.answered ? {
+        claimedOrigin: params.answered.claimedOrigin,
+        claimVerified: params.answered.claimVerified,
+      } : {
+        claimedOrigin: claimedOriginFor(params.payload, params.providerId),
+        // Sin la clave de ESE profesional, el enlace declarado se rechaza (y se anota): no exime.
+        linkCode: linkCodeFor(params.payload, params.providerId),
+      }),
       // Una web antigua (sin la capacidad) no sabe confirmar una reserva sin pago: nunca la recibe.
       clientCanConfirmWithoutPayment: Number(params.payload.clientCapabilities?.feeWaiver || 0) >= FEE_WAIVER_CAPABILITY,
     },
@@ -546,6 +564,7 @@ async function evaluateProviderEligibility(params: {
   mainServiceId?: string;
   mainServiceName?: string;
   extras?: ExtraService[];
+  answered?: AnsweredQuoteContext | null;
   requestedDate: string;
   windowEndDate: string;
   restrictToRequestedDate?: boolean;
@@ -563,7 +582,8 @@ async function evaluateProviderEligibility(params: {
     }
 > {
   const extras = params.extras || [];
-  const providerConfigVersion = await providerConfigVersionFor(params.priceRow, extras.map((extra) => extra.priceRow));
+  const providerConfigVersion = params.answered?.configVersion
+    ?? await providerConfigVersionFor(params.priceRow, extras.map((extra) => extra.priceRow));
   const resolvedProfile = await ensureProviderOperationalCoordinates(
     params.admin,
     params.providerId,
@@ -579,6 +599,11 @@ async function evaluateProviderEligibility(params: {
     licenseCheckedPerWorker: resolvedProfile?.provider_kind === 'company',
     allowSplitAcrossWorkers: Boolean(params.allowSplit),
     maxCrew: params.maxCrew,
+    ...(params.answered ? {
+      fixedQuote: params.answered.fixedQuote,
+      coverageVerified: true,
+      requiresLicense: params.answered.requiresLicense,
+    } : {}),
     ...(extras.length > 0 ? {
       mainService: { serviceId: params.mainServiceId || '', serviceName: params.mainServiceName },
       extraServices: extras.map((extra) => ({
@@ -647,6 +672,37 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
+    // Servicios por presupuesto: pedirlo y responderlo (quoteRequests.ts).
+    const requestResult = await handleQuoteRequestAction({
+      admin,
+      resolveUserId: async () => (await resolveUser(admin, req))?.id ?? null,
+      fetchProfiles: (ids) => fetchProviderProfiles(admin, ids),
+      ensureCoordinates: (id, profile) => ensureProviderOperationalCoordinates(admin, id, profile as ProviderProfileRow | undefined),
+      fetchWorkerHours: (params) => fetchProviderWorkerHours(admin, params),
+      fetchPlanning: (ids) => fetchProviderPlanning(admin, ids),
+      fetchMinNotice: (ids) => fetchMinNoticeSettings(admin, ids),
+      applyMinNotice: applyMinNoticeToWorkers,
+      extendForMultiDay,
+    }, payload as unknown as QuoteRequestPayload);
+    if (requestResult !== null) {
+      return new Response(JSON.stringify(requestResult), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Reservar un presupuesto respondido: del navegador solo valen cuál es, el día y la hora.
+    const answered = payload.quoteRequestId && ['valid_hours', 'month_days', 'create_quote'].includes(String(payload.action))
+      ? await loadAnsweredQuote(admin, String(payload.quoteRequestId), (await resolveUser(admin, req))?.id ?? null)
+      : null;
+    if (answered) {
+      payload.serviceId = answered.serviceId;
+      payload.providerId = answered.providerId;
+      payload.bookingInput = answered.bookingInput;
+      payload.items = answered.extraItems.length > 0
+        ? [{ serviceId: answered.serviceId, bookingInput: answered.bookingInput }, ...answered.extraItems]
+        : undefined;
+    }
+
     const action = payload.action;
     const serviceId = String(payload.serviceId || '').trim();
     const bookingInput = (payload.bookingInput || {}) as SerializableBookingData;
@@ -667,11 +723,11 @@ Deno.serve(async (req: Request) => {
       }
     }
     const extraServiceIds = extraItems.map((item) => item.serviceId);
-    const requiresLicense = [bookingInput, ...extraItems.map((item) => item.bookingInput)].some(bookingRequiresPhytosanitaryLicense);
+    const requiresLicense = Boolean(answered?.requiresLicense) || [bookingInput, ...extraItems.map((item) => item.bookingInput)].some(bookingRequiresPhytosanitaryLicense);
     const serviceNames: Record<string, string> = {};
     {
-      const { data: serviceRows } = await admin.from('services').select('id, name, is_active').in('id', [serviceId, ...extraServiceIds]);
-      const rows = (serviceRows || []) as { id: string; name: string; is_active: boolean | null }[];
+      const { data: serviceRows } = await admin.from('services').select('id, name, is_active, booking_mode').in('id', [serviceId, ...extraServiceIds]);
+      const rows = (serviceRows || []) as { id: string; name: string; is_active: boolean | null; booking_mode: string | null }[];
       rows.forEach((row) => { serviceNames[String(row.id)] = String(row.name || ''); });
       // QA-181: un servicio que el administrador ha desactivado no se cotiza ni se firma (la base de
       // datos lo impide también al guardar). Solo se deja recalcular una reserva YA hecha.
@@ -688,6 +744,12 @@ Deno.serve(async (req: Request) => {
               : 'Alguno de los servicios elegidos ya no se puede reservar. Elige otro servicio.',
           );
         }
+        // Por presupuesto y sin presupuesto: solo lo pide así una web sin actualizar. Se usa el código
+        // que esa web ya sabe explicar.
+        const quoteOnly = rows.find((row) => row.booking_mode === 'quote');
+        if (!answered && quoteOnly) {
+          return buildErrorResponse(409, 'service_unavailable', `«${quoteOnly.name}» ahora se reserva pidiendo antes un presupuesto. Actualiza la página para pedirlo.`);
+        }
       }
     }
     // F8: las tarifas de cada profesional para los demás servicios (alineadas con extraItems).
@@ -698,7 +760,8 @@ Deno.serve(async (req: Request) => {
     // Authoritative server-side validation of manually-declared variables.
     // Runs before any pricing so out-of-range values are rejected (never truncated).
     // Inert for the photo flow (dataInputMode !== 'manual'). F8: la de cada servicio.
-    for (const item of [{ serviceId, bookingInput }, ...extraItems]) {
+    // (Un presupuesto respondido ya se validó al pedirlo.)
+    for (const item of answered ? [] : [{ serviceId, bookingInput }, ...extraItems]) {
       if ((item.bookingInput as { dataInputMode?: string }).dataInputMode !== 'manual') continue;
       const serviceName = serviceNames[item.serviceId] || '';
       const manualValidation = validateManualSerializableInput({
@@ -856,6 +919,7 @@ Deno.serve(async (req: Request) => {
         mainServiceId: serviceId,
         mainServiceName: serviceNames[serviceId],
         extras: extrasFor(providerId, extraPriceRows),
+        answered,
         requestedDate: date,
         windowEndDate: date,
         restrictToRequestedDate: true,
@@ -878,7 +942,7 @@ Deno.serve(async (req: Request) => {
 
       // Este presupuesto sustituye al de la tarjeta; sale igual que se firmará.
       const quoteWithCommission = await withCommission(admin, evaluation.quote, {
-        payload, clientId: await resolvePreviewClientId(admin, req), providerId,
+        payload, clientId: await resolvePreviewClientId(admin, req), providerId, answered,
       });
 
       return new Response(JSON.stringify({
@@ -923,6 +987,7 @@ Deno.serve(async (req: Request) => {
         mainServiceId: serviceId,
         mainServiceName: serviceNames[serviceId],
         extras: extrasFor(providerId, extraPriceRows),
+        answered,
         requestedDate: start,
         windowEndDate: end,
       });
@@ -962,7 +1027,7 @@ Deno.serve(async (req: Request) => {
 
       // Este presupuesto sustituye al de la tarjeta; sale igual que se firmará.
       const quoteWithCommission = await withCommission(admin, evaluation.quote, {
-        payload, clientId: await resolvePreviewClientId(admin, req), providerId,
+        payload, clientId: await resolvePreviewClientId(admin, req), providerId, answered,
       });
 
       return new Response(JSON.stringify({
@@ -1019,6 +1084,7 @@ Deno.serve(async (req: Request) => {
         mainServiceId: serviceId,
         mainServiceName: serviceNames[serviceId],
         extras: extrasFor(providerId, extraPriceRows),
+        answered,
         requestedDate: date,
         windowEndDate: date,
         restrictToRequestedDate: true,
@@ -1055,7 +1121,7 @@ Deno.serve(async (req: Request) => {
       // La comisión se fija ANTES de firmar, con la configuración vigente en este momento. La firma
       // cubre la economía, y todo lo que viene después (intento de pago, reserva, emails) lee esta
       // economía firmada: un cambio posterior en el panel no la toca.
-      const { economics } = await withCommission(admin, evaluation.quote, { payload, clientId: user.id, providerId });
+      const { economics } = await withCommission(admin, evaluation.quote, { payload, clientId: user.id, providerId, answered });
 
       const ttlMinutes = Math.max(15, Math.min(24 * 60, Number(payload.ttlMinutes || 120)));
       const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000).toISOString();
@@ -1118,6 +1184,7 @@ Deno.serve(async (req: Request) => {
         .from('booking_quotes')
         .upsert({
           client_id: user.id,
+          quote_request_id: answered?.requestId ?? null,
           gardener_id: providerId,
           service_id: serviceId,
           signature,
@@ -1168,6 +1235,9 @@ Deno.serve(async (req: Request) => {
     if (error instanceof CommissionUnavailableError) {
       console.error('booking-authority: comisión no disponible', error.detail);
       return buildErrorResponse(503, error.code, error.message);
+    }
+    if (error instanceof QuoteRequestError) {
+      return buildErrorResponse(error.status, error.code, error.message);
     }
     if (error instanceof ClientUpdateRequiredError) {
       return buildErrorResponse(409, error.code, error.message);

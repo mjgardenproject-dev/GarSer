@@ -18,7 +18,7 @@ export const isAdminPath = (pathname: string) => pathname.startsWith('/admin');
 export const isMarketingPath = (pathname: string) => MARKETING_PATHS.has(pathname);
 
 /** Formularios de una sola tarea con su propio botón fijo abajo (fuera del proceso de reserva). */
-export const isFocusedTaskPath = (pathname: string) => pathname.startsWith('/incidencias/');
+export const isFocusedTaskPath = (pathname: string) => pathname.startsWith('/incidencias/') || pathname.startsWith('/presupuestos/');
 
 export function shouldShowBottomNav(pathname: string, hasUser: boolean): boolean {
   if (!hasUser) return false;

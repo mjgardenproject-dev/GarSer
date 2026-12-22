@@ -19,6 +19,7 @@ import { cancellationConfirmMessage, getCancellationRefundPreview } from '../../
 import ChatWindow from '../chat/ChatWindow';
 import ClientBookingCard from '../booking/ClientBookingCard';
 import ReviewModal from '../booking/ReviewModal';
+import ClientQuoteRequests from '../quotes/ClientQuoteRequests';
 import { useConfirmDialog } from '../common/ConfirmDialog';
 import { RESCHEDULE_MESSAGES, respondBookingReschedule } from '../../utils/bookingRescheduleService';
 import { BOOKING_ITEMS_SELECT } from '../../utils/bookingServiceLabel';
@@ -42,6 +43,7 @@ const BookingsList = () => {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [quotesToken, setQuotesToken] = useState(0);
   const [selectedChat, setSelectedChat] = useState<{ bookingId: string; gardenerName: string } | null>(null);
   const [reviewTarget, setReviewTarget] = useState<BookingWithDetails | null>(null);
 
@@ -262,8 +264,9 @@ const BookingsList = () => {
       <div className="mb-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Mis reservas</h1>
-          <RefreshButton onRefresh={refreshSilently} />
+          <RefreshButton onRefresh={() => { setQuotesToken((value) => value + 1); return refreshSilently(); }} />
         </div>
+        <ClientQuoteRequests refreshToken={quotesToken} />
         <div className="flex items-center gap-2">
           <label htmlFor="status-filter" className="text-sm text-gray-600">Estado</label>
           <div className="relative">

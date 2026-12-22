@@ -15,15 +15,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_list_quote_requests: { Args: never; Returns: Json }
-      close_my_quote_request: { Args: { p_request_id: string }; Returns: Json }
-      count_pending_quote_requests: { Args: never; Returns: number }
-      get_quote_request: { Args: { p_request_id: string }; Returns: Json }
-      list_my_quote_requests: { Args: { p_as?: string }; Returns: Json }
-      reject_quote_request: {
-        Args: { p_message?: string; p_reason: string; p_request_id: string }
-        Returns: Json
-      }
       graphql: {
         Args: {
           extensions?: Json
@@ -2878,6 +2869,15 @@ export type Database = {
       }
     }
     Functions: {
+      admin_list_quote_requests: { Args: never; Returns: Json }
+      close_my_quote_request: { Args: { p_request_id: string }; Returns: Json }
+      count_pending_quote_requests: { Args: never; Returns: number }
+      get_quote_request: { Args: { p_request_id: string }; Returns: Json }
+      list_my_quote_requests: { Args: { p_as?: string }; Returns: Json }
+      reject_quote_request: {
+        Args: { p_message?: string; p_reason: string; p_request_id: string }
+        Returns: Json
+      }
       accept_company_invitation: { Args: { p_token: string }; Returns: Json }
       accept_company_invitation_as_service: {
         Args: { p_token: string; p_user_id: string }

@@ -236,7 +236,7 @@ async function normalizeAuthorityError(error: unknown) {
 const AUTHORITY_MAX_ATTEMPTS = 3;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function invokeAuthority<T>(body: Record<string, unknown>): Promise<T> {
+export async function invokeAuthority<T>(body: Record<string, unknown>): Promise<T> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= AUTHORITY_MAX_ATTEMPTS; attempt += 1) {
     try {

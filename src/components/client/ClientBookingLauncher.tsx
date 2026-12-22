@@ -20,6 +20,7 @@ import ChatWindow from '../chat/ChatWindow';
 import { useConfirmDialog } from '../common/ConfirmDialog';
 import { cancellationConfirmMessage, getCancellationRefundPreview } from '../../shared/bookingAmounts';
 import { RESCHEDULE_MESSAGES, respondBookingReschedule } from '../../utils/bookingRescheduleService';
+import ClientQuoteRequests from '../quotes/ClientQuoteRequests';
 import MaintenancePlansSection from '../maintenance/MaintenancePlansSection';
 import MakePlanSheet from '../maintenance/MakePlanSheet';
 import { fetchMaintenanceCheckout, fetchMyMaintenancePlans, type MaintenancePlan } from '../../utils/maintenancePlans';
@@ -274,6 +275,8 @@ const ClientBookingLauncher = () => {
         </button>
         </div>
       </div>
+
+      <ClientQuoteRequests onlyOpen />
 
       <MaintenancePlansSection plans={plans} onPayVisit={(plan) => void handlePayVisit(plan)} onChanged={() => void load()} busyPlanId={payingPlanId} />
 

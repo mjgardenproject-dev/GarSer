@@ -88,6 +88,8 @@ const ConfirmationPage = lazy(() => import('./pages/reserva/ConfirmationPage'));
 const ClientBookingLauncher = lazy(() => import('./components/client/ClientBookingLauncher'));
 const ConfirmServicePage = lazy(() => import('./pages/public/ConfirmServicePage'));
 const BookingIncidentPage = lazy(() => import('./pages/BookingIncidentPage'));
+const QuoteRequestPage = lazy(() => import('./pages/presupuestos/QuoteRequestPage'));
+const QuoteResendPage = lazy(() => import('./pages/presupuestos/QuoteResendPage'));
 const BookingsList = lazy(() => import('./components/client/BookingsList'));
 const ClientReviews = lazy(() => import('./components/client/ClientReviews'));
 const ChatList = lazy(() => import('./components/chat/ChatList'));
@@ -590,6 +592,9 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
         {/* Publica a proposito: es el enlace de un clic del correo de confirmacion, y tiene
             que funcionar aunque el cliente no tenga sesion abierta en el movil. */}
         <Route path="/confirmar-servicio" element={<ConfirmServicePage />} />
+        {/* Servicios por presupuesto: lo abre el cliente que lo pidió o el profesional que contesta. */}
+        <Route path="/presupuestos/:id" element={<ProtectedRoute><QuoteRequestPage /></ProtectedRoute>} />
+        <Route path="/presupuestos/:id/otro" element={<ProtectedRoute><QuoteResendPage /></ProtectedRoute>} />
         <Route
           path="/incidencias/:bookingId"
           element={

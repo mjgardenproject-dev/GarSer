@@ -377,6 +377,19 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     ELSE r.status END;
 $$;
 
+-- Qué hay que hacer en los servicios con precio al momento (los m² de césped, los árboles…), para que el
+-- profesional sepa el trabajo completo. Mismos campos que get_booking_service_details, sin fotos ni análisis.
+CREATE OR REPLACE FUNCTION private.quote_request_work_details(p_input jsonb)
+RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT jsonb_strip_nulls(jsonb_build_object('dataInputMode', p_input -> 'dataInputMode', 'wasteRemoval', p_input -> 'wasteRemoval'))
+    || COALESCE((
+      SELECT jsonb_object_agg(k, (SELECT COALESCE(jsonb_agg(z - ARRAY['photoUrls', 'photoIds', 'files', 'observations', 'analysisV2']), '[]'::jsonb)
+                                  FROM jsonb_array_elements(p_input -> k) z WHERE jsonb_typeof(z) = 'object'))
+      FROM unnest(ARRAY['lawnZones', 'hedgeZones', 'treeGroups', 'shrubGroups', 'palmGroups', 'phytosanitaryZones', 'weedingZones']) k
+      WHERE jsonb_typeof(p_input -> k) = 'array'), '{}'::jsonb);
+$$;
+REVOKE ALL ON FUNCTION private.quote_request_work_details(jsonb) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION private.quote_request_json(r public.quote_requests, p_viewer text)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT jsonb_build_object(
@@ -405,6 +418,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
     'photosAvailable', r.photos_deleted_at IS NULL,
     'items', (
       SELECT jsonb_agg(jsonb_build_object('serviceId', i.service_id, 'serviceName', s.name, 'mode', i.mode, 'wasteRemoval', i.waste_removal,
+          'details', CASE WHEN i.mode = 'instant' THEN private.quote_request_work_details(i.input_payload) END,
           'photoCount', (SELECT count(*) FROM public.quote_request_photos p WHERE p.request_id = r.id AND p.service_id = i.service_id))
         ORDER BY i.position)
       FROM public.quote_request_items i JOIN public.services s ON s.id = i.service_id WHERE i.request_id = r.id)

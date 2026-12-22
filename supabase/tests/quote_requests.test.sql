@@ -167,6 +167,20 @@ BEGIN
     AND EXISTS (SELECT 1 FROM public.booking_media WHERE booking_id = v_booking AND storage_path = v_path), 'B5: la reserva no queda confirmada con sus fotos');
   PERFORM pg_temp.check_that(pg_temp.fails_with(format('UPDATE public.booking_quotes SET booking_id = %L WHERE id = %L', v_booking2, v_quote2), 'quote_request_already_used'), 'B6: una solicitud da dos reservas');
 
+  -- D: lo que ve en la reserva quien hace el trabajo (varios servicios, nota y procedencia).
+  UPDATE public.bookings SET pricing_context = jsonb_build_object('quote_id', v_quote) WHERE id = v_booking;
+  UPDATE public.booking_quotes SET input_payload = '{"wasteRemoval": true}',
+    items = '[{"inputPayload": {"wasteRemoval": true}}, {"inputPayload": {"lawnZones": [{"quantity": 120}]}}]' WHERE id = v_quote;
+  PERFORM pg_temp.act_as(v_pro);
+  PERFORM pg_temp.check_that((public.get_booking_service_details(v_booking) ->> 'fromQuote')::boolean
+    AND public.get_booking_service_details(v_booking) #>> '{lawnZones,0,quantity}' = '120', 'D1: faltan los datos del segundo servicio');
+  PERFORM pg_temp.act_as(v_pro2);
+  PERFORM pg_temp.check_that(pg_temp.fails_with(format('SELECT public.get_booking_service_details(%L)', v_booking), 'No autorizado'), 'D2: lo ve otro profesional');
+  PERFORM pg_temp.check_that(private.quote_request_work_details('{"address": "Calle X", "lawnZones": [{"quantity": 5, "photoUrls": ["a"]}]}') = '{"lawnZones": [{"quantity": 5}]}'::jsonb,
+    'D3: antes de reservar se cuelan la dirección o las fotos');
+  PERFORM pg_temp.check_that(public.is_quote_request_photo(v_path) AND NOT public.is_quote_request_photo('drafts/x/y.jpg'), 'D4: foto de una solicitud sin proteger');
+  PERFORM pg_temp.act_as(v_pro);
+
   -- X: rechazar y retirar.
   SELECT id INTO v_req2 FROM public.quote_requests WHERE client_id = v_cli AND gardener_id = v_pro AND status = 'sent';
   PERFORM pg_temp.check_that(pg_temp.fails_with(format('SELECT public.reject_quote_request(%L, ''other'', '' '')', v_req2), 'Escribe el motivo'), 'X1: «otro» sin explicar');

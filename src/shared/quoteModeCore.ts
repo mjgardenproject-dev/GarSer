@@ -162,10 +162,16 @@ export function buildFrozenQuote(items: Array<BookingQuoteServiceItem & { servic
   return {
     totalPrice: cents(items.reduce((sum, item) => sum + cents(item.totalPrice), 0)),
     estimatedHours: cents(items.reduce((sum, item) => sum + item.estimatedHours, 0)),
-    breakdown: items.flatMap((item) => item.breakdown.map((line) => ({
-      ...line,
-      desc: several && item.mode === 'instant' ? `${item.serviceName}: ${line.desc}` : line.desc,
-    }))),
+    breakdown: items.flatMap((item) => {
+      // El motor puede dar un precio sin líneas (o que no lo suman, con un mínimo): entonces va en una sola,
+      // para que el desglose siempre cuadre con el total.
+      const sum = cents(item.breakdown.reduce((total, line) => total + Number(line.price || 0), 0));
+      if (sum !== cents(item.totalPrice)) return [{ desc: item.serviceName, price: cents(item.totalPrice) }];
+      return item.breakdown.map((line) => ({
+        ...line,
+        desc: several && item.mode === 'instant' ? `${item.serviceName}: ${line.desc}` : line.desc,
+      }));
+    }),
     items: items.map(({ mode: _mode, ...item }) => item),
   };
 }

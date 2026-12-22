@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import ServiceDetailCard from '../../components/booking/ServiceDetailCard';
 import PhotoGallery from '../../components/common/PhotoGallery';
 import RefreshButton from '../../components/common/RefreshButton';
 import { useConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -127,7 +128,10 @@ const QuoteRequestPage: React.FC = () => {
       <ul className="mt-2 space-y-3">
         {request.items.map((item) => (
           <li key={item.serviceId}>
-            {several && <p className="text-sm font-semibold text-gray-800">{item.serviceName}</p>}
+            {item.mode === 'instant' && item.details && (
+              <ServiceDetailCard title={item.serviceName} sourceLabel={null} serviceInput={item.details} dataInputMode={item.details.dataInputMode} />
+            )}
+            {several && !(item.mode === 'instant' && item.details) && <p className="text-sm font-semibold text-gray-800">{item.serviceName}</p>}
             {item.mode === 'quote' && item.wasteRemoval && <p className="text-sm text-gray-600">Con retirada de restos</p>}
             {item.mode === 'quote' && <div className="mt-1"><PhotoGallery urls={photos.filter((photo) => photo.serviceId === item.serviceId).map((photo) => photo.url)} /></div>}
           </li>

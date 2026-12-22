@@ -7,6 +7,7 @@ import { QUOTE_PHOTOS_MIN } from '../shared/quoteModeCore';
 import { buildBookingOriginPayload, invokeAuthority, snapshotServiceInput } from './bookingAuthorityService';
 import { DEFAULT_BOOKING_PHOTOS_BUCKET } from './bookingPhotoPipeline';
 import { readQuotePhoto } from './quotePhotoStore';
+import type { BookingServiceInput } from './bookingServiceDetails';
 
 /** Una solicitud de presupuesto tal y como la devuelve la base de datos (cada uno ve lo suyo). */
 export interface QuoteRequest {
@@ -35,7 +36,8 @@ export interface QuoteRequest {
   bookingId: string | null;
   createdAt: string;
   photosAvailable: boolean;
-  items: Array<{ serviceId: string; serviceName: string; mode: BookingMode; wasteRemoval: boolean; photoCount: number }>;
+  /** `details`: solo en los servicios con precio al momento, qué hay que hacer (m², unidades…). */
+  items: Array<{ serviceId: string; serviceName: string; mode: BookingMode; wasteRemoval: boolean; photoCount: number; details?: BookingServiceInput | null }>;
   photos?: Array<{ path: string; serviceId: string }>;
 }
 

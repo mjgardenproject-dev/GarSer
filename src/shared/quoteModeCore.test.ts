@@ -64,6 +64,14 @@ describe('presupuesto congelado', () => {
     expect(fixed.items).toHaveLength(2);
     expect(fixed.eligibility.isEligible).toBe(true);
   });
+  it('un servicio del motor sin líneas, o que no suman su precio, sale en una: el desglose cuadra con el total', () => {
+    const lawn = { serviceId: 'c', totalPrice: 45, estimatedHours: 1, requiresLicense: false, serviceName: 'Corte de césped', mode: 'instant' as const };
+    for (const breakdown of [[], [{ desc: '120 m²', price: 30 }]]) {
+      const frozen = buildFrozenQuote([{ ...lawn, breakdown }, { ...buildQuotedItem({ ...base, hours: 2, wasteRemoval: true }), serviceName: base.serviceName, mode: 'quote' }]);
+      expect(frozen.breakdown[0]).toEqual({ desc: 'Corte de césped', price: 45 });
+      expect(sum(frozen.breakdown)).toBe(frozen.totalPrice);
+    }
+  });
   it('uno roto no vale', () => {
     expect(readFrozenQuote(null)).toBeNull();
     expect(readFrozenQuote({ totalPrice: 0, estimatedHours: 1, breakdown: [], items: [{}] })).toBeNull();

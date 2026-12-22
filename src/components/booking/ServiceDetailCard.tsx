@@ -264,7 +264,7 @@ const ServiceDetailCard: React.FC<ServiceDetailCardProps> = ({
       )}
 
       {!hasAnyDetail && serviceInput?.fromQuote && (
-        <p className="mt-1 text-sm text-gray-600">El trabajo es el de las fotos y la nota del cliente.</p>
+        <p className="mt-1 text-sm text-gray-600">{serviceInput.repeatVisit ? 'Es el mismo trabajo que la primera visita del plan.' : 'El trabajo es el de las fotos y la nota del cliente.'}</p>
       )}
 
       {!hasAnyDetail && !serviceInput?.fromQuote && (

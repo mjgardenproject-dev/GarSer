@@ -36,7 +36,7 @@ export const LEGAL_INFO: LegalInfo = {
   privacyEmail: PUBLIC_CONTACT_EMAIL,
   contactEmail: PUBLIC_CONTACT_EMAIL,
   website: SITE_URL,
-  updatedAt: '22 de octubre de 2026',
+  updatedAt: '22 de diciembre de 2026',
 };
 
 /** Qué datos faltan por completar (para avisar en la propia página y en los tests). */

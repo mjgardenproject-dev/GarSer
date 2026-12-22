@@ -239,6 +239,27 @@ BEGIN
     ('booking-photos', 'drafts/' || v_cli || '/quotes/x/otra.jpg', now() - interval '3 days');
   PERFORM pg_temp.check_that((SELECT array_agg(storage_path) = ARRAY['drafts/' || v_cli || '/requests/vieja.jpg'] FROM public.list_quote_photo_cleanup() WHERE request_id IS NULL AND storage_path LIKE 'drafts/' || v_cli || '%'),
     'T7: las fotos sin enviar no se limpian bien');
+
+  -- B: suspensión y baja.
+  UPDATE public.quote_requests SET status = 'quoted', closed_at = NULL, valid_until = now() + interval '5 days' WHERE id = v_req2;
+  DELETE FROM public.notification_outbox;
+  UPDATE public.gardener_profiles SET suspended_at = now() WHERE user_id = v_pro2;
+  PERFORM pg_temp.check_that((SELECT status = 'rejected' AND close_reason = 'provider_unavailable' FROM public.quote_requests WHERE id = v_req2)
+    AND (SELECT count(*) = 1 FROM public.notification_outbox WHERE type = 'quote_request_rejected' AND payload ->> 'user_id' = v_cli::text), 'B1: suspender no cierra sus solicitudes o no avisa al cliente');
+  UPDATE public.quote_requests SET status = 'sent', frozen_quote = NULL, closed_at = NULL, respond_by = now() + interval '5 hours' WHERE id = v_req2;
+  INSERT INTO public.account_storage_cleanup (user_id) VALUES (v_pro2);
+  DELETE FROM public.notification_outbox WHERE type <> 'quote_request_rejected';
+  DELETE FROM public.booking_quotes WHERE gardener_id = v_pro2;
+  DELETE FROM auth.users WHERE id = v_pro2;
+  PERFORM pg_temp.check_that((SELECT status = 'rejected' AND gardener_id IS NULL AND note IS NOT DISTINCT FROM NULL AND address <> 'Dirección eliminada' FROM public.quote_requests WHERE id = v_req2), 'B2: la baja del profesional se lleva la solicitud del cliente');
+  PERFORM pg_temp.act_as(v_cli);
+  PERFORM pg_temp.check_that((public.get_quote_request(v_req2) ->> 'providerName') IS NOT NULL AND jsonb_array_length(public.get_quote_request(v_req2) -> 'photos') = 1, 'B3: el cliente no puede mandarla a otro tras la baja');
+  UPDATE public.quote_requests SET status = 'sent', closed_at = NULL, respond_by = now() + interval '5 hours', gardener_id = v_pro WHERE id = v_req;
+  DELETE FROM public.notification_outbox;
+  INSERT INTO public.account_storage_cleanup (user_id) VALUES (v_cli);
+  PERFORM pg_temp.check_that((SELECT bool_and(address = 'Dirección eliminada' AND note IS NULL AND photos_deleted_at IS NOT NULL) FROM public.quote_requests WHERE client_id = v_cli)
+    AND (SELECT status = 'withdrawn' FROM public.quote_requests WHERE id = v_req)
+    AND (SELECT count(*) = 1 FROM public.notification_outbox WHERE type = 'quote_request_withdrawn' AND payload ->> 'user_id' = v_pro::text), 'B4: la baja del cliente deja sus datos o no avisa al profesional');
   RAISE NOTICE 'ok';
 END $prueba$;
 

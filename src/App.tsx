@@ -52,6 +52,7 @@ const PhytosanitaryManagement = lazy(() => import('./pages/admin/PhytosanitaryMa
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const CommissionSettings = lazy(() => import('./pages/admin/CommissionSettings'));
+const QuoteRequestsAdmin = lazy(() => import('./pages/admin/QuoteRequestsAdmin'));
 const ProvidersSetupManagement = lazy(() => import('./pages/admin/ProvidersSetupManagement'));
 const RoleMonitor = lazy(() => import('./components/admin/RoleMonitor'));
 const IncidentsManagement = lazy(() => import('./pages/admin/IncidentsManagement'));
@@ -276,6 +277,7 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
               <Route path="incidents" element={<IncidentsManagement />} />
               <Route path="providers" element={<ProvidersSetupManagement />} />
               <Route path="services" element={<ServicesManagement />} />
+              <Route path="quotes" element={<QuoteRequestsAdmin />} />
               <Route path="phytosanitary" element={<PhytosanitaryManagement />} />
               <Route path="users" element={<UserManagement />} />
               <Route path="commissions" element={<CommissionSettings />} />

@@ -140,7 +140,9 @@ export function quoteEmailCopy(type: QuoteEmailType, payload: QuoteEmailPayload,
     case 'quote_request_rejected':
       return {
         subject: `${provider} no puede hacer este trabajo`, heading,
-        intro: `${provider} ha visto tu solicitud y no puede hacerlo. No se te ha cobrado nada.`,
+        intro: payload.close_reason === 'provider_unavailable'
+          ? `${provider} ya no acepta reservas en GarSer, así que hemos cerrado tu solicitud. No se te ha cobrado nada.`
+          : `${provider} ha visto tu solicitud y no puede hacerlo. No se te ha cobrado nada.`,
         pairs: [['Servicio', service], ['Motivo', quoteCloseReasonForClient(payload.close_reason, payload.close_message)]],
         ...again,
       };

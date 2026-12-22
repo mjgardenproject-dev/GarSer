@@ -44,8 +44,20 @@ const PROVIDER_LABEL: Record<QuoteRequestStatus, [string, QuoteTone]> = {
   withdrawn: ['El cliente lo retiró', 'closed'],
 };
 
+const ADMIN_LABEL: Record<QuoteRequestStatus, [string, QuoteTone]> = {
+  sent: ['Espera al profesional', 'waiting'],
+  quoted: ['Espera al cliente', 'waiting'],
+  booked: ['Reservado', 'done'],
+  rejected: ['Rechazada por el profesional', 'closed'],
+  expired: ['El profesional no contestó', 'closed'],
+  declined: ['El cliente no lo aceptó', 'closed'],
+  quote_expired: ['El cliente no contestó', 'closed'],
+  withdrawn: ['Retirada por el cliente', 'closed'],
+};
+
 export function quoteStatusLabel(request: Pick<QuoteRequest, 'status' | 'viewer'>): { text: string; tone: QuoteTone } {
-  const [text, tone] = (request.viewer === 'provider' ? PROVIDER_LABEL : CLIENT_LABEL)[request.status];
+  const labels = { provider: PROVIDER_LABEL, admin: ADMIN_LABEL, client: CLIENT_LABEL }[request.viewer] ?? CLIENT_LABEL;
+  const [text, tone] = labels[request.status];
   return { text, tone };
 }
 

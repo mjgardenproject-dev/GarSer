@@ -49,9 +49,14 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  SELECT input_payload, items, quote_request_id INTO v_quote
-    FROM public.booking_quotes
-   WHERE id = v_quote_id;
+  -- La visita de un plan nacido de un presupuesto es el mismo trabajo: lleva la nota de aquella solicitud.
+  SELECT q.input_payload, q.items, q.maintenance_visit_id, COALESCE(q.quote_request_id, (
+      SELECT src.quote_request_id FROM public.maintenance_visits v
+      JOIN public.maintenance_plans p ON p.id = v.plan_id JOIN public.booking_quotes src ON src.id = p.source_quote_id
+      WHERE v.id = q.maintenance_visit_id)) AS quote_request_id
+    INTO v_quote
+    FROM public.booking_quotes q
+   WHERE q.id = v_quote_id;
 
   IF v_quote.input_payload IS NULL THEN
     RETURN NULL;
@@ -76,7 +81,8 @@ BEGIN
 
   IF v_quote.quote_request_id IS NOT NULL THEN
     SELECT note INTO v_note FROM public.quote_requests WHERE id = v_quote.quote_request_id;
-    v_result := v_result || jsonb_strip_nulls(jsonb_build_object('fromQuote', true, 'clientNote', v_note));
+    v_result := v_result || jsonb_strip_nulls(jsonb_build_object('fromQuote', true, 'clientNote', v_note,
+      'repeatVisit', CASE WHEN v_quote.maintenance_visit_id IS NOT NULL THEN true END));
   END IF;
   RETURN v_result;
 END;

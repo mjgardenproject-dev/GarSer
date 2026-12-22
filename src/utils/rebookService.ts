@@ -40,6 +40,8 @@ export interface RebookResult {
   payload: Record<string, unknown>;
   /** true si la reserva no tenía presupuesto asociado y solo se recuperó lo básico. */
   partial: boolean;
+  /** Alguno de sus servicios va ahora por presupuesto: hacen falta fotos nuevas. */
+  requiresQuote: boolean;
 }
 
 export async function fetchRebookPayload(bookingId: string): Promise<RebookResult> {
@@ -48,7 +50,7 @@ export async function fetchRebookPayload(bookingId: string): Promise<RebookResul
     throw new Error(error.message || 'No se pudieron recuperar los datos de la reserva.');
   }
 
-  const result = (data || {}) as { payload?: Record<string, unknown>; partial?: boolean };
+  const result = (data || {}) as { payload?: Record<string, unknown>; partial?: boolean; requiresQuote?: boolean };
   const cleaned = stripPhotoReferences(result.payload || {}) as Record<string, unknown>;
 
   return {
@@ -58,10 +60,17 @@ export async function fetchRebookPayload(bookingId: string): Promise<RebookResul
     // rellenos y editables, que es el objetivo: facilitarle el proceso al cliente.
     payload: { ...cleaned, isRebooking: true },
     partial: Boolean(result.partial),
+    requiresQuote: Boolean(result.requiresQuote),
   };
 }
 
 export { stripPhotoReferences };
+
+/** Qué se le dice al cliente al repetir, si no se ha podido recuperar todo. */
+export const rebookNotice = (result: Pick<RebookResult, 'partial' | 'requiresQuote'>): string | null => {
+  if (result.requiresQuote) return 'Sube fotos de cómo está ahora y el profesional te dará el precio.';
+  return result.partial ? 'Solo hemos podido recuperar la dirección y el servicio. Revisa el resto.' : null;
+};
 
 const BREAKDOWN_SECTIONS = [
   'lawnZones', 'hedgeZones', 'treeGroups', 'shrubGroups', 'palmGroups',

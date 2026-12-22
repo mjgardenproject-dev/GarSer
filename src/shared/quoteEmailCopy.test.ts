@@ -44,3 +44,11 @@ describe('quoteEmailCopy', () => {
     expect(isQuoteEmailType('booking_accepted')).toBe(false);
   });
 });
+
+describe('cuando se cierra porque el profesional deja GarSer', () => {
+  it('no dice que haya visto las fotos', () => {
+    const copy = quoteEmailCopy('quote_request_rejected', { ...payload, close_reason: 'provider_unavailable' });
+    expect(copy.intro).toContain('ya no acepta reservas');
+    expect(copy.intro).not.toContain('ha visto');
+  });
+});

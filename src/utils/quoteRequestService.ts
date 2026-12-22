@@ -52,6 +52,9 @@ export const fetchQuoteRequest = async (id: string): Promise<QuoteRequest | null
 export const listQuoteRequests = async (as: 'client' | 'provider'): Promise<QuoteRequest[]> =>
   unwrap(await supabase.rpc('list_my_quote_requests', { p_as: as }));
 
+/** Las 200 últimas de toda la web (solo administradores). */
+export const listAdminQuoteRequests = async (): Promise<QuoteRequest[]> => unwrap(await supabase.rpc('admin_list_quote_requests'));
+
 /** El cliente retira la solicitud sin responder o rechaza el presupuesto recibido. */
 export const closeQuoteRequest = async (id: string): Promise<void> => {
   unwrap(await supabase.rpc('close_my_quote_request', { p_request_id: id }));

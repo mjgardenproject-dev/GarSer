@@ -2212,11 +2212,12 @@ Qué se arregló: el cliente subía fotos de su jardín para calcular el precio 
 las enviaba a la IA: no las guardaba en ningún sitio y nada las unía a la reserva. Ahora la web las guarda justo antes de pagar y el
 servidor las une a la reserva al crearse, también si el cliente cierra la web nada más pagar, si la reserva es de 0 € o si lleva
 varios servicios. Si algo falla en ese momento, el reloj lo repite en su siguiente pasada. Afecta a césped, setos, árboles y
-palmeras (el desbroce se rellena a mano, sin fotos). Fitosanitarios y arbustos quedan fuera: tendrán su propio paso de fotos.
+palmeras (el desbroce se rellena a mano, sin fotos), y a fitosanitarios y arbustos mientras no vayan por presupuesto (sección 58). En
+una solicitud de presupuesto combinada, las fotos de los demás servicios van con la solicitud.
 
-Requisitos previos: PR fusionada, migración **`20261222110000_booking_photos_reach_provider.sql`** aplicada y, después, funciones
-**`booking-payment`**, **`booking-payment-webhook`** y **`booking-lifecycle-tick`** desplegadas. Entre la fusión y el despliegue no se
-rompe nada: las fotos esperan guardadas y el reloj las une a su reserva en cuanto esté desplegado.
+Orden: fusionar la PR; con `main` actualizado, migración **`20261222110000_booking_photos_reach_provider.sql`** (con `--include-all`,
+porque lleva fecha anterior a las ya aplicadas) y funciones **`booking-authority`**, **`booking-payment`**, **`booking-payment-webhook`**
+y **`booking-lifecycle-tick`**. Entre la fusión y el despliegue no se rompe nada: las fotos esperan guardadas y el reloj las une después.
 
 | # | Qué haces | Debe pasar |
 |---|---|---|
@@ -2227,11 +2228,57 @@ rompe nada: las fotos esperan guardadas y el reloj las une a su reserva en cuant
 | 57.5 | Reserva por el enlace de un profesional, sin gastos de gestión, con 1 foto | La foto llega |
 | 57.6 | Sin haber entrado: elige fotos, llega al resumen, entra con tu cuenta y paga | Las fotos llegan |
 | 57.7 | Reserva escribiendo los datos a mano, sin fotos | No sale la línea «Fotos» y la reserva se crea como siempre |
+| 57.8 | Con arbustos por presupuesto: pide césped (con 2 fotos) + arbustos (con 3) | El profesional ve en la solicitud las fotos de los dos servicios, y las 5 en la reserva |
 
 > 57.2 y 57.4 son bloqueantes. En local: `scripts/qa/verify-booking-photos.mjs` (10 comprobaciones, incluidos los permisos, el
 > respaldo del reloj, el borrado a los 14 días de completar y la baja de cuenta).
 >
 > Las reservas hechas antes de este cambio seguirán sin fotos: nunca se guardaron y no se pueden recuperar.
+
+---
+
+## Sección 58 — Fitosanitarios y arbustos por presupuesto (2026-12-22)
+
+Qué cambia: «Servicios fitosanitarios» y «Poda de plantas y arbustos» pueden ir **por presupuesto**: el cliente manda fotos a un
+solo profesional, este pone horas y precio en 24 horas, y el cliente elige día y paga los gastos de gestión. Se enciende y se apaga
+por servicio en **Admin → Servicios**; la configuración anterior no se borra. (La sección 57 es la del PR #85.)
+
+**Orden obligatorio:** migraciones → funciones → web → encender. Sin encender, todo sigue como hasta ahora.
+
+1. Copia de seguridad (0.5) y migraciones `20261222120000`, `20261222130000`, `20261222140000`, `20261222150000`, `20261222160000`.
+2. Funciones: `booking-authority`, `booking-payment`, `booking-payment-webhook`, `send-email-notification`, `booking-lifecycle-tick`.
+3. Fusionar el PR (Vercel publica la web).
+4. **Admin → Servicios → «Poner por presupuesto»** en cada uno. Antes de confirmar dice cuántos profesionales tienen precio por hora
+   y cuántos no; a todos les llega un aviso. Los que no lo tienen dejan de aparecer hasta ponerlo.
+
+Hacen falta: un profesional tuyo con carnet vigente, un cliente tuyo y una tarjeta real (el cobro es de pocos euros y se devuelve).
+
+| # | Qué haces | Debe pasar |
+|---|---|---|
+| 58.1 | **Antes de encender:** reserva normal de césped hasta el pago, y mira arbustos y fitosanitarios | Todo igual que antes |
+| 58.2 | Enciende «Poda de plantas y arbustos» | La ventana dice cuántos profesionales tienen precio por hora; al confirmar, les llega correo y aviso al móvil |
+| 58.3 | Como profesional: Mi perfil → Servicios → arbustos | Aviso «Este servicio está en desarrollo…», solo precio por hora y retirada de restos. Lo mismo en el cuestionario «Activa tu cuenta» |
+| 58.4 | Como cliente: arbustos, 3 fotos y una nota, elige profesional y envía | No sale ningún precio; «Solicitud enviada. No se te ha cobrado nada» y la fecha límite |
+| 58.5 | Como profesional | Correo, aviso al móvil y contador en «Solicitudes». Se ven fotos, nota, nombre de pila, población y distancia; **ni teléfono ni calle** |
+| 58.6 | Pon 3 horas y envía | Precio = 3 × tu precio por hora + % de restos, redondeado al euro siguiente. Al cliente le llega el correo con precio, horas y desglose |
+| 58.7 | **(bloqueante)** El cliente elige día y hora y paga | Solo huecos con esas horas seguidas. Se cobran los gastos de gestión que enseña la pantalla, ni un céntimo más, y la reserva nace **confirmada**. En Stripe: un solo cobro, «Succeeded» |
+| 58.8 | **(bloqueante)** Abre la reserva como profesional | Fotos, nota, dirección y teléfono; las horas quedan ocupadas en su horario |
+| 58.9 | Pide fitosanitarios + desbroce juntos | Una sola solicitud; el presupuesto suma los dos; un día para todo y un solo cobro por la reserva completa |
+| 58.10 | **(bloqueante)** Fitosanitarios con un profesional **sin** carnet vigente | No aparece en la lista, tampoco si el cliente lo quiere ecológico |
+| 58.11 | Rechaza una solicitud con «No se ve bien en las fotos» | El cliente recibe el motivo, puede pedírselo a otro **sin volver a subir las fotos** o mandar fotos nuevas |
+| 58.12 | Deja una solicitud sin contestar 24 horas | Recordatorio al profesional 4 horas antes; a las 24 h se cierra, el cliente recibe el aviso y puede pedírselo a otro |
+| 58.13 | Pide por el enlace propio del profesional | Funciona, y si el profesional tiene la exención el cliente paga 0 € de gastos y no se le pide tarjeta |
+| 58.14 | Empresa: contesta la dueña y asigna a un empleado | El empleado no ve la solicitud; cuando la reserva es suya ve las fotos y la nota en «Qué hay que hacer» |
+| 58.15 | Cancela la reserva de 58.7 como cliente, con más de 24 horas de margen | Devolución íntegra de los gastos de gestión |
+| 58.16 | **(bloqueante)** Con otra cuenta, abre la dirección `/presupuestos/…` de una solicitud ajena | «No encontramos este presupuesto» |
+| 58.17 | Admin → Presupuestos | Se ven todas, con su estado y el motivo si se rechazó |
+| 58.18 | Admin → Servicios → «Volver a automático» | Vuelve lo de antes con la configuración intacta; las solicitudes ya enviadas se pueden terminar |
+
+> **Comprobado ya en local (2026-12-22):** lo de arriba con jardinero, empresa con empleada y cliente, a 375×667 y con cobros de
+> prueba de Stripe: combinado de 150 € con 4,50 € de gastos y un solo cobro aunque se pague dos veces, tarjeta rechazada y luego
+> buena, precio alterado desde el navegador ignorado, caducidad de 24 horas y de 7 días, devolución al cancelar, carnet caducado.
+> **No se ha podido probar en local:** que los correos y avisos al móvil lleguen de verdad (58.2, 58.5, 58.6), fitosanitarios con
+> una empresa, porque la empresa de prueba no tiene carnet, ni el móvil real (58.4 y 58.7 con el iPhone).
 
 ---
 
@@ -2272,6 +2319,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 34 verde — cuenta de profesional única y dinámica (34.4 y 34.6 son bloqueantes: al pasar a equipo y al volver no se puede perder ni cambiar nada: reservas, reseñas, enlace, precios) |
 | [ ] | Sección 35 verde — alta de jardinero: sin preguntas de empleado y con el nº de personas (35.2 y 35.4 son bloqueantes: sin ese dato el admin decide a ciegas) |
 | [ ] | Sección 36 verde — cuestionario de activación (36.1, 36.3 y 36.6 son bloqueantes: un profesional nuevo tiene que poder activarse solo y cobrar lo que configuró) |
+| [ ] | Sección 58 verde — servicios por presupuesto (58.7, 58.8, 58.10 y 58.16 son bloqueantes: es dinero, carnet y datos personales) |
 | [ ] | Sección 13 completa — tus tareas manuales |
 | [ ] | Sección 14 vuelta 1 completa, y vuelta 2 correcta |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |

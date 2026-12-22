@@ -13,7 +13,7 @@ import {
   planBookingShape,
   providerConfigVersionPayload,
 } from './bookingEligibilityCore';
-import type { SerializableBookingData } from './bookingQuoteCore';
+import type { BookingMultiServiceQuoteResult, SerializableBookingData } from './bookingQuoteCore';
 
 const bookingInput: SerializableBookingData = {
   address: 'Calle Verde 1',
@@ -45,6 +45,26 @@ const providerConfig = {
 };
 
 describe('bookingEligibilityCore', () => {
+  it('con un presupuesto del profesional usa su precio y sus horas, y sigue mirando el carnet y la agenda', () => {
+    const fixedQuote = { totalPrice: 97, estimatedHours: 3, breakdown: [], items: [], eligibility: { isEligible: true }, warnings: [] } as unknown as BookingMultiServiceQuoteResult;
+    const base = {
+      bookingInput: { serviceIds: ['svc-shrub'] } as SerializableBookingData,
+      providerConfig: null,
+      providerConfigVersion: 'quote_request:1',
+      fixedQuote,
+      coverageVerified: true,
+      requiresLicense: true,
+      providerDates: new Map([['2026-12-29', [9, 10, 11, 12]]]),
+      requestedDate: '2026-12-29',
+      windowEndDate: '2026-12-29',
+    };
+    const profile = { max_distance: 50, operational_latitude: null, operational_longitude: null, license_verification_status: 'approved', license_expires_at: '2099-01-01T00:00:00Z' };
+    const ok = evaluateOperationalEligibility({ ...base, profile });
+    expect(ok.eligible && [ok.quote.totalPrice, ok.quote.estimatedHours]).toEqual([97, 3]);
+    const expired = evaluateOperationalEligibility({ ...base, profile: { ...profile, license_expires_at: '2020-01-01T00:00:00Z' } });
+    expect(expired.eligible).toBe(false);
+  });
+
   it('excluye providers con servicio desactivado o sin configuración operativa', () => {
     const result = evaluateOperationalEligibility({
       bookingInput: twoHourBookingInput,

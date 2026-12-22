@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { validateBookingStripeMetadataIntegrity } from '../../../src/shared/bookingPaymentCore.ts';
 import { releaseOrphanAuthorization } from '../_shared/orphanPaymentRelease.ts';
 import { attachBookingPhotos } from '../_shared/bookingPhotoAttach.ts';
+import { captureConfirmedQuoteBooking } from '../_shared/quoteBookingCapture.ts';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
@@ -642,6 +643,16 @@ async function processStripeEvent(
         attemptId,
         stripeSecret,
         source: `booking-payment-webhook:${eventType}`,
+        log: (level, event, context) => persistServerTelemetry(admin, { level, event, context }),
+      });
+    }
+
+    // Presupuesto ya respondido por el profesional: la reserva nace confirmada y se cobra ahora (D2).
+    if (summaryStatus === 'booking_created' && eventType === 'payment_intent.amount_capturable_updated') {
+      await captureConfirmedQuoteBooking(admin, {
+        bookingId: asString(asRecord(data).bookingId),
+        paymentIntentId,
+        stripeSecret,
         log: (level, event, context) => persistServerTelemetry(admin, { level, event, context }),
       });
     }

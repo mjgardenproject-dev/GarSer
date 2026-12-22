@@ -316,6 +316,8 @@ export function managementFeeExplanation(
     | null
     | undefined,
   providerName?: string | null,
+  /** Servicios por presupuesto: el profesional ya aceptó el trabajo, así que se cobran al reservar. */
+  alreadyAccepted = false,
 ): string | null {
   const fee = toAmount(economics?.managementFee);
   if (!economics || economics.feeWaiver || fee <= 0) return null;
@@ -328,6 +330,7 @@ export function managementFeeExplanation(
     ? ` (el mínimo es ${formatEuro(fee)})`
     : '';
   const what = pctText ? `son el ${pctText}${minimum}` : `son ${formatEuro(fee)}`;
+  if (alreadyAccepted) return `Los gastos de gestión de GarSer ${what}. Se cobran ahora, porque ${who} ya ha aceptado el trabajo.`;
   return `Los gastos de gestión de GarSer ${what}. Al enviar la solicitud se retienen en tu tarjeta y solo se cobran si ${who} la acepta; si no la acepta, se liberan sin cobrarte nada.`;
 }
 

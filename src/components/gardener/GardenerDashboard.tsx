@@ -30,6 +30,7 @@ import TeamEntryCard from '../provider/TeamEntryCard';
 import MarketingHub from '../marketing/MarketingHub';
 import { buildProviderSetupSteps, type SetupTarget } from '../../shared/providerSetup';
 import { useProviderSetupStatus } from '../../hooks/useProviderSetupStatus';
+import { usePendingQuoteCount } from '../../hooks/usePendingQuoteCount';
 import { useActivationAutoOpen } from '../../activation/useActivationAutoOpen';
 import ActivationResumeCard from '../activation/ActivationResumeCard';
 import ProfessionalHelpSheet, { HelpButton } from '../provider/ProfessionalHelpSheet';
@@ -54,7 +55,9 @@ const GardenerDashboard: React.FC<GardenerDashboardProps> = ({ pending = false }
     // está la guía de primeros pasos. Sin esto, quien dejó «Disponibilidad» abierta volvía a entrar DENTRO
     // de ella, sin ver qué le faltaba (2026-11-05).
     // Salvo que se pida expresamente (`?tab=requests`, p. ej. el aviso de solicitudes del cuestionario «Activa tu cuenta»).
-    if (new URLSearchParams(window.location.search).get('tab') === 'requests') return 'requests';
+    const asked = new URLSearchParams(window.location.search).get('tab');
+    if (asked === 'requests') return 'requests';
+    if (asked === 'services') return 'profile';
     if (localStorage.getItem(SETUP_INCOMPLETE_KEY) === '1') return 'dashboard';
     const savedTab = localStorage.getItem('gardener_active_tab');
     return (savedTab as 'dashboard' | 'requests' | 'availability' | 'profile' | 'reviews' | 'marketing') || 'dashboard';
@@ -83,6 +86,9 @@ const GardenerDashboard: React.FC<GardenerDashboardProps> = ({ pending = false }
   // pausó, enseña la tarjeta para retomarlo).
   const activationPending = useActivationAutoOpen(setup.status, !pending);
   const [helpOpen, setHelpOpen] = useState(false);
+  // Presupuestos por contestar: se ven sin entrar en «Solicitudes», porque tienen 24 horas de plazo.
+  const { count: quotesToAnswer, refresh: refreshQuotes } = usePendingQuoteCount(!pending);
+  useEffect(() => { if (activeTab === 'dashboard') void refreshQuotes(); }, [activeTab, refreshQuotes]);
   useEffect(() => {
     if (setupSummary) localStorage.setItem(SETUP_INCOMPLETE_KEY, setupSummary.allRequiredDone ? '0' : '1');
   }, [setupSummary]);
@@ -420,12 +426,15 @@ const GardenerDashboard: React.FC<GardenerDashboardProps> = ({ pending = false }
             <div className="mt-6 grid grid-cols-2 gap-4">
               <button
                 onClick={pending ? undefined : () => setActiveTab('requests')}
-                className={`flex items-center justify-center gap-2 p-4 sm:p-5 rounded-xl border-2 border-gray-200 bg-white ${pending ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50 hover:shadow'} transition-colors`}
-                aria-label="Ir a Solicitudes"
+                className={`relative flex items-center justify-center gap-2 p-4 sm:p-5 rounded-xl border-2 border-gray-200 bg-white ${pending ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50 hover:shadow'} transition-colors`}
+                aria-label={quotesToAnswer > 0 ? `Ir a Solicitudes: ${quotesToAnswer === 1 ? '1 presupuesto' : `${quotesToAnswer} presupuestos`} por contestar` : 'Ir a Solicitudes'}
                 disabled={pending}
               >
                 <Bell className="w-7 h-7 text-green-600 shrink-0" strokeWidth={2.25} />
                 <span className="text-sm sm:text-base font-semibold text-gray-800 whitespace-nowrap">Solicitudes</span>
+                {quotesToAnswer > 0 && (
+                  <span className="absolute -right-2 -top-2 inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white" aria-hidden="true">{quotesToAnswer}</span>
+                )}
               </button>
               <button
                 onClick={pending ? undefined : () => setActiveTab('availability')}

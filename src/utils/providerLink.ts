@@ -43,7 +43,7 @@ const SERVICES_STEP = 1;
 const PROVIDERS_STEP = 3;
 
 export function resolveProviderLinkEntry(params: {
-  bookingData: Pick<BookingData, 'address' | 'serviceIds' | 'restrictedGardenerId' | 'maintenanceVisitId'>;
+  bookingData: Pick<BookingData, 'address' | 'serviceIds' | 'restrictedGardenerId' | 'maintenanceVisitId' | 'quoteRequestId'>;
   currentStep: number;
   gardenerId: string;
   /** Servicios que ofrece el profesional, o null si no se han podido saber. */
@@ -56,7 +56,8 @@ export function resolveProviderLinkEntry(params: {
   const hasAddress = Boolean(bookingData.address?.trim());
   // La visita de un plan de mantenimiento es de su profesional y con el precio del plan: no se
   // puede pasar a otro. Se puede volver a abrir desde «Mis reservas».
-  if (bookingData.maintenanceVisitId || (!hasAddress && serviceIds.length === 0)) {
+  // Lo mismo con un presupuesto ya respondido: es de quien lo hizo.
+  if (bookingData.maintenanceVisitId || bookingData.quoteRequestId || (!hasAddress && serviceIds.length === 0)) {
     return { kind: 'fresh' };
   }
 

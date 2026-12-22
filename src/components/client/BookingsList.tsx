@@ -11,7 +11,7 @@ import { supabase } from '../../lib/supabase';
 import { reportBookingEvent } from '../../utils/bookingTelemetry';
 import { fetchBookingMediaMap } from '../../utils/bookingMediaService';
 import { fetchProviderNames } from '../../utils/profileNames';
-import { fetchRebookPayload } from '../../utils/rebookService';
+import { fetchRebookPayload, rebookNotice } from '../../utils/rebookService';
 import { cancelBooking, getBookingServiceStart } from '../../utils/bookingLifecycleService';
 import { confirmBookingService } from '../../utils/bookingIncidentService';
 import { clearBookingResumeStorage, clearWizardDraftsForFreshStart, writeBookingResume } from '../../utils/bookingResumeStorage';
@@ -19,6 +19,7 @@ import { cancellationConfirmMessage, getCancellationRefundPreview } from '../../
 import ChatWindow from '../chat/ChatWindow';
 import ClientBookingCard from '../booking/ClientBookingCard';
 import ReviewModal from '../booking/ReviewModal';
+import ClientQuoteRequests from '../quotes/ClientQuoteRequests';
 import { useConfirmDialog } from '../common/ConfirmDialog';
 import { RESCHEDULE_MESSAGES, respondBookingReschedule } from '../../utils/bookingRescheduleService';
 import { BOOKING_ITEMS_SELECT } from '../../utils/bookingServiceLabel';
@@ -42,6 +43,7 @@ const BookingsList = () => {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [quotesToken, setQuotesToken] = useState(0);
   const [selectedChat, setSelectedChat] = useState<{ bookingId: string; gardenerName: string } | null>(null);
   const [reviewTarget, setReviewTarget] = useState<BookingWithDetails | null>(null);
 
@@ -209,7 +211,9 @@ const BookingsList = () => {
     if (!user?.id) return;
     setBusyId(booking.id);
     try {
-      const { payload, partial } = await fetchRebookPayload(booking.id);
+      const rebook = await fetchRebookPayload(booking.id);
+      const { payload } = rebook;
+      const notice = rebookNotice(rebook);
       clearBookingResumeStorage({ userId: user.id, flow: 'wizard', includeAnonFallback: true });
       writeBookingResume(
         'draft',
@@ -229,7 +233,7 @@ const BookingsList = () => {
         },
         { userId: user.id },
       );
-      if (partial) toast('Solo hemos podido recuperar la dirección y el servicio. Revisa el resto.', { icon: 'ℹ️' });
+      if (notice) toast(notice, { icon: 'ℹ️' });
       navigate('/reservar');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo repetir la reserva.');
@@ -262,8 +266,9 @@ const BookingsList = () => {
       <div className="mb-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Mis reservas</h1>
-          <RefreshButton onRefresh={refreshSilently} />
+          <RefreshButton onRefresh={() => { setQuotesToken((value) => value + 1); return refreshSilently(); }} />
         </div>
+        <ClientQuoteRequests refreshToken={quotesToken} />
         <div className="flex items-center gap-2">
           <label htmlFor="status-filter" className="text-sm text-gray-600">Estado</label>
           <div className="relative">

@@ -349,3 +349,31 @@ describe('buildProviderSetupSteps · empresa', () => {
     expect(summary.allRequiredDone).toBe(true);
   });
 });
+
+describe('servicios por presupuesto', () => {
+  const phyto = (over = {}) => ({
+    id: 'sf', name: 'Servicios fitosanitarios', service_active: true, needs_license: true, workers: 1, workers_with_hours: 1,
+    licensed_workers_with_hours: 1, visible: true, visible_chemical: true, quote_mode: true, quote_rate_missing: false, license_always: true, ...over,
+  });
+
+  it('sin precio por hora, el paso de servicios vuelve a estar pendiente', () => {
+    const step = stepById(buildProviderSetupSteps(solo({ services: [phyto({ quote_rate_missing: true, visible: false })], license: { status: 'approved', active: true } })), 'services');
+    expect(step?.state).toBe('todo');
+    expect(step?.cta?.label).toBe('Poner mi precio por hora');
+  });
+
+  it('sin carnet no promete los ecológicos', () => {
+    const step = stepById(buildProviderSetupSteps(solo({ services: [phyto({ visible: false })], license: { status: null, active: false } })), 'license');
+    expect(step?.state).toBe('todo');
+    expect(step?.detail).toContain('tampoco para tratamientos ecológicos');
+    const review = stepById(buildProviderSetupSteps(solo({ services: [phyto({ visible: false })], license: { status: 'pending', active: false } })), 'license');
+    expect(review?.state).toBe('review');
+    expect(review?.detail).not.toContain('solo apareces');
+  });
+
+  it('con precio y carnet, hecho', () => {
+    const summary = buildProviderSetupSteps(solo({ services: [phyto()], license: { status: 'approved', active: true } }));
+    expect(stepById(summary, 'services')?.state).toBe('done');
+    expect(stepById(summary, 'license')?.state).toBe('done');
+  });
+});

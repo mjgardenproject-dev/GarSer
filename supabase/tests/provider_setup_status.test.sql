@@ -17,6 +17,10 @@ BEGIN;
 
 SET client_min_messages = WARNING;
 
+-- Estas pruebas son del modo de siempre (el motor pone el precio); el «por presupuesto» se prueba en
+-- quote_requests.test.sql. En una base con el modo encendido se apaga aquí y se revierte al final.
+UPDATE public.services SET booking_mode = 'instant' WHERE booking_mode <> 'instant';
+
 DO $prueba$
 DECLARE
   v_solo     uuid := '00000000-5e70-4bee-8aaa-000000000001';

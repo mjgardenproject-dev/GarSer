@@ -41,7 +41,8 @@ const TermsPage: React.FC = () => {
       <Section id="reservas" title="3. Cómo funciona una reserva">
         <ul className="list-disc space-y-2 pl-5">
           <li>El presupuesto se calcula con los precios de cada profesional y lo que nos indicas (medidas, fotos, estado del jardín). Si al llegar el trabajo no coincide con lo descrito, el profesional puede proponerte otro precio o duración, y tú decides si lo aceptas.</li>
-          <li>Tu reserva es una solicitud hasta que el profesional la acepta. Si no la acepta a tiempo, caduca.</li>
+          <li>En algunos servicios el precio te lo da el propio profesional: le mandas fotos, te contesta en un máximo de 24 horas y su presupuesto vale 7 días. Pedirlo no cuesta nada ni te obliga a reservar. Si lo aceptas, eliges día y hora entre sus huecos y la reserva queda confirmada al pagar los gastos de gestión.</li>
+          <li>En el resto de servicios, tu reserva es una solicitud hasta que el profesional la acepta. Si no la acepta a tiempo, caduca.</li>
           <li>El profesional puede proponerte otra fecha; la reserva solo cambia si la aceptas.</li>
           <li>Al terminar, te pediremos que confirmes que el trabajo se hizo. Si hay un problema, puedes abrir una incidencia desde la reserva.</li>
         </ul>

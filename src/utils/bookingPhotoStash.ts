@@ -31,15 +31,6 @@ function isFile(value: unknown): value is File {
   return typeof File !== 'undefined' && value instanceof File;
 }
 
-/**
- * Fitosanitarios y arbustos quedan fuera: pasan a presupuesto a mano, con su propio paso de fotos.
- * Por el nombre exacto: el `isShrub` de `getDetailsServiceFlags` también es cierto en «Poda de setos».
- */
-const SERVICES_WITH_OWN_PHOTO_STEP = new Set(['Servicios fitosanitarios', 'Poda de plantas y arbustos']);
-export function sendsPhotosWithBooking(serviceName: string): boolean {
-  return !SERVICES_WITH_OWN_PHOTO_STEP.has(serviceName);
-}
-
 /** Las fotos de un servicio: la galería principal y las de cada zona o grupo (los setos, por cara). */
 export function collectServicePhotoFiles(...sources: unknown[]): File[] {
   const found = new Map<string, File>();
@@ -173,5 +164,33 @@ export async function uploadQuotePhotos(params: {
       context: { ...context, total, message: error instanceof Error ? error.message : 'unknown' },
     });
     return { total, failed: total };
+  }
+}
+
+/**
+ * Servicios por presupuesto, solicitud combinada: las fotos de los servicios con precio al momento van con
+ * la solicitud, porque el profesional las necesita para contestar. Devuelve las rutas subidas; son
+ * opcionales, así que si alguna falla se envía sin ella. Repetirlo no vuelve a subir lo ya subido.
+ */
+export async function uploadStashToRequest(userId: string, ref: PhotoStashRef | undefined): Promise<string[]> {
+  if (!ref) return [];
+  try {
+    const folder = `drafts/${userId}/requests`;
+    const names = (await readStash(ref.id)).map((file, index) => ({ file, name: `${ref.id}_${String(index + 1).padStart(2, '0')}.jpg` }));
+    const { data: listed } = await supabase.storage.from(BOOKING_PHOTOS_BUCKET).list(folder, { limit: MAX_BOOKING_PHOTOS, search: ref.id });
+    const uploaded = new Set((listed || []).map((file) => file.name));
+    const pending = names.filter((photo) => !uploaded.has(photo.name));
+    if (pending.length > 0) {
+      const results = await uploadBookingPhotoBatch({
+        files: pending.map((photo) => photo.file),
+        adapter: { bucket: BOOKING_PHOTOS_BUCKET, createSignedUrl: false, upsert: false, buildPath: ({ index }) => `${folder}/${pending[index].name}` },
+        telemetryContext: { scope: 'quote_request_photos' },
+      });
+      results.forEach((result, index) => { if (result.uploadSucceeded) uploaded.add(pending[index].name); });
+    }
+    return names.filter((photo) => uploaded.has(photo.name)).map((photo) => `${folder}/${photo.name}`);
+  } catch (error) {
+    reportBookingEvent('error', { event: 'booking.quote_request_photos_upload_failed', context: { message: error instanceof Error ? error.message : 'unknown' } });
+    return [];
   }
 }

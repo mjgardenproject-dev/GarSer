@@ -35,6 +35,7 @@ vi.mock('../../activation/activationData', () => ({
     serviceIds: { 'Corte de césped': 'svc-lawn' },
     serviceUnits: { 'Corte de césped': 'area' },
     savedServices: { 'Corte de césped': { config: { ok: true }, active: false } },
+    quoteServices: {},
     schedule: { rules: [], weeksToMaintain: 4, minNoticeHours: 24 },
   })),
   saveCoverage: vi.fn(),

@@ -113,7 +113,7 @@ import { isManualBookingInputEnabled } from '../../utils/manualEntryFeatureFlag'
 import { reportBookingEvent } from '../../utils/bookingTelemetry';
 import { useAuth } from '../../contexts/AuthContext';
 import { snapshotServiceInput } from '../../utils/bookingAuthorityService';
-import { collectServicePhotoFiles, sendsPhotosWithBooking, stashServicePhotos } from '../../utils/bookingPhotoStash';
+import { collectServicePhotoFiles, stashServicePhotos } from '../../utils/bookingPhotoStash';
 // import { TreeBookingGroup } from '../../domain/treePruning';
 
 type PhytosanitaryAffectedType = 'Césped' | 'Árboles' | 'Setos' | 'Plantas bajas' | 'Palmeras';
@@ -1922,11 +1922,10 @@ const DetailsPage: React.FC = () => {
     }
     // Filter out strings from photos to match File[] type for bookingData
     const filePhotos = photos.filter((p): p is File => p instanceof File);
-    keepServicePhotos(
-      sendsPhotosWithBooking(debugService)
-        ? collectServicePhotoFiles(filePhotos, bookingData.lawnZones, bookingData.hedgeZones, bookingData.treeGroups, bookingData.palmGroups)
-        : [],
-    );
+    keepServicePhotos(collectServicePhotoFiles(
+      filePhotos, bookingData.lawnZones, bookingData.hedgeZones, bookingData.treeGroups, bookingData.palmGroups,
+      bookingData.shrubGroups, bookingData.phytosanitaryZones,
+    ));
     setBookingData({
       photos: filePhotos,
       description: descriptionRef.current,

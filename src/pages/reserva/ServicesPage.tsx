@@ -6,6 +6,8 @@ import { supabase } from '../../lib/supabase';
 import type { Service } from '../../types';
 import { getServiceImageFallbackUrl, getServiceImageUrl } from '../../utils/serviceImages';
 import { normalizeServiceDisplayName, rememberServiceNames } from '../../utils/serviceNameCatalog';
+import { rememberServiceModes } from '../../hooks/useServiceModes';
+import { isQuoteMode } from '../../shared/quoteModeCore';
 import { useProviderLinkProfile } from '../../hooks/useProviderLinkProfile';
 import { splitServicesByOffer } from '../../utils/providerLink';
 import ProviderLinkBanner from './ProviderLinkBanner';
@@ -105,6 +107,7 @@ const ServicesPage: React.FC = () => {
 
       // «Detalles» los lee al instante en vez de pedirlos otra vez (sin parpadeo al entrar).
       rememberServiceNames(merged);
+      rememberServiceModes(merged);
       setServices(merged as Service[]);
       setImageStates({});
       setManualRetryCount(0);
@@ -264,7 +267,7 @@ const ServicesPage: React.FC = () => {
                   type="button"
                   onClick={() => toggleService(service.id)}
                   aria-pressed={isSelected}
-                  aria-label={`Seleccionar ${service.name}`}
+                  aria-label={`Seleccionar ${service.name}${isQuoteMode(service) ? ', con presupuesto en 24 horas' : ''}`}
                   className={`relative h-[104px] w-full overflow-hidden rounded-xl border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 [touch-action:manipulation] ${
                     isSelected ? 'border-green-600 ring-2 ring-green-600' : 'border-gray-200'
                   }`}
@@ -299,6 +302,11 @@ const ServicesPage: React.FC = () => {
                     <h3 className="text-sm font-semibold text-white text-pretty">
                       {service.name}
                     </h3>
+                    {isQuoteMode(service) && (
+                      <span className="mt-1 inline-block rounded-full bg-white/95 px-2 py-0.5 text-xs font-semibold text-green-800">
+                        Presupuesto en 24 h
+                      </span>
+                    )}
                   </div>
                   {isSelected && (
                     <div className="absolute top-2 right-2 rounded-full bg-emerald-700 p-1 text-white">

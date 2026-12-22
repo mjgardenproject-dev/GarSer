@@ -24,6 +24,15 @@ vi.mock('../../utils/bookingPhotoDraftCache', () => ({
   clearBookingDraftPhotoCache: async () => undefined,
 }));
 
+// Los servicios de estas pruebas se reservan con precio al momento.
+vi.mock('../../hooks/useServiceModes', () => ({
+  useServiceModes: (ids: string[]) => ({
+    status: 'ready',
+    modes: ids.map((id) => ({ id, name: id, quote: false, options: {} })),
+    retry: () => undefined,
+  }),
+  rememberServiceModes: () => undefined,
+}));
 vi.mock('../../utils/bookingTelemetry', () => ({
   reportBookingEvent: () => undefined,
 }));

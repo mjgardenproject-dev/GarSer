@@ -17,9 +17,9 @@ import {
   clearPhotoStash,
   collectServicePhotoFiles,
   countStashedPhotos,
-  sendsPhotosWithBooking,
   stashServicePhotos,
   uploadQuotePhotos,
+  uploadStashToRequest,
 } from './bookingPhotoStash';
 
 const photo = (name: string) => new File([name], name, { type: 'image/jpeg', lastModified: 1 });
@@ -47,13 +47,6 @@ describe('bookingPhotoStash', () => {
       undefined,
     );
     expect(files.map((f) => f.name)).toEqual(['jardin.jpg', 'zona.jpg', 'a.jpg', 'b.jpg']);
-  });
-
-  it('van con la reserva las de los cinco servicios (también setos), no las de fitosanitarios ni arbustos', () => {
-    ['Corte de césped', 'Poda de setos', 'Poda de árboles', 'Poda de palmeras', 'Desbroce de malas hierbas']
-      .forEach((name) => expect(sendsPhotosWithBooking(name), name).toBe(true));
-    ['Servicios fitosanitarios', 'Poda de plantas y arbustos']
-      .forEach((name) => expect(sendsPhotosWithBooking(name), name).toBe(false));
   });
 
   it('sin fotos no guarda nada, y solo cuenta las de los servicios que siguen elegidos', () => {
@@ -101,5 +94,17 @@ describe('bookingPhotoStash', () => {
     await expect(uploadQuotePhotos({ userId: 'cliente', quoteId: 'presupuesto', serviceIds: ['c'], stash: { c: ref } }))
       .resolves.toEqual({ total: 1, failed: 1 });
     expect(mocks.uploadBatch).not.toHaveBeenCalled();
+  });
+
+  it('solicitud combinada: manda las que suben, no repite las ya subidas y nunca impide enviarla', async () => {
+    const ref = stashServicePhotos([photo('1.jpg'), photo('2.jpg'), photo('3.jpg')])!;
+    const path = (n: number) => `drafts/cliente/requests/${ref.id}_0${n}.jpg`;
+    mocks.list.mockResolvedValue({ data: [{ name: `${ref.id}_01.jpg` }], error: null });
+    mocks.uploadBatch.mockResolvedValueOnce([{ uploadSucceeded: true }, { uploadSucceeded: false }]);
+    await expect(uploadStashToRequest('cliente', ref)).resolves.toEqual([path(1), path(2)]);
+    expect(uploadedPaths()).toEqual([path(2), path(3)]);
+    mocks.list.mockRejectedValueOnce(new Error('sin red'));
+    await expect(uploadStashToRequest('cliente', ref)).resolves.toEqual([]);
+    await expect(uploadStashToRequest('cliente', undefined)).resolves.toEqual([]);
   });
 });

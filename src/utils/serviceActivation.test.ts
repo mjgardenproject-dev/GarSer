@@ -48,7 +48,7 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 
-import { isSavedServiceConfigValid, loadServiceActivation, serviceActivationState, setServiceActive } from './serviceActivation';
+import { isSavedServiceConfigValid, isSavedServiceReady, loadServiceActivation, serviceActivationState, setServiceActive } from './serviceActivation';
 
 describe('isSavedServiceConfigValid', () => {
   beforeEach(() => { Object.values(v).forEach((fn) => fn.mockReset().mockReturnValue(true)); });
@@ -140,5 +140,16 @@ describe('setServiceActive', () => {
   it('un fallo de la base se propaga', async () => {
     db.failAt = 'gardener_service_prices';
     await expect(setServiceActive('prov-1', 's1', false)).rejects.toBeTruthy();
+  });
+});
+
+describe('isSavedServiceReady · por presupuesto', () => {
+  const shrubs = { name: 'Poda de plantas y arbustos', booking_mode: 'quote', quote_options: { waste_removal: true } };
+  it('cuenta la tarifa provisional, no la configuración de siempre', () => {
+    v.shrub.mockReset().mockReturnValue(true);
+    expect(isSavedServiceReady(shrubs, { additional_config: { ok: 1 }, quote_config: null })).toBe(false);
+    expect(isSavedServiceReady(shrubs, { quote_config: { hourly_rate: 25 } })).toBe(false);
+    expect(isSavedServiceReady(shrubs, { quote_config: { hourly_rate: 25, waste_percent: 0 } })).toBe(true);
+    expect(isSavedServiceReady({ ...shrubs, booking_mode: 'instant' }, { additional_config: { ok: 1 } })).toBe(true);
   });
 });

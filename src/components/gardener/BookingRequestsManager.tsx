@@ -7,6 +7,7 @@ import { formatDateRange } from '../../utils/jobShape';
 import { receivedAgo } from '../../utils/receivedAgo';
 import { useRefreshOnReturn } from '../../hooks/useRefreshOnReturn';
 import RefreshButton from '../common/RefreshButton';
+import ProviderQuoteRequests from '../quotes/ProviderQuoteRequests';
 import { readPriceDrafts, writePriceDrafts } from '../../utils/sessionDrafts';
 
 // GarSer Empresas (F7): último día y horas de trabajo de un trabajo de equipo o de varios días.
@@ -92,6 +93,9 @@ const BookingRequestsManager: React.FC<BookingRequestsManagerProps> = ({ onBack 
   const { user } = useAuth();
   const [requests, setRequests] = useState<BookingRequestWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
+  // Servicios por presupuesto: van en la misma pantalla, encima de las reservas por aceptar.
+  const [quotesToAnswer, setQuotesToAnswer] = useState(0);
+  const [quotesToken, setQuotesToken] = useState(0);
   const [responding, setResponding] = useState<string | null>(null);
   const [priceDrafts, setPriceDrafts] = useState<Record<string, { amount: string; reason: string; duration?: string; loading?: boolean }>>({});
   // R-06: el borrador sobrevive si la sesión se cierra desde fuera mientras se escribe.
@@ -518,13 +522,15 @@ const BookingRequestsManager: React.FC<BookingRequestsManagerProps> = ({ onBack 
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <div className="bg-green-100 px-4 py-2 rounded-lg">
-            <span className="text-green-800 font-semibold">{requests.length === 1 ? '1 solicitud pendiente' : `${requests.length} solicitudes pendientes`}</span>
+            <span className="text-green-800 font-semibold">{requests.length + quotesToAnswer === 1 ? '1 solicitud pendiente' : `${requests.length + quotesToAnswer} solicitudes pendientes`}</span>
           </div>
-          <RefreshButton onRefresh={refreshSilently} />
+          <RefreshButton onRefresh={() => { setQuotesToken((value) => value + 1); return refreshSilently(); }} />
         </div>
       </div>
 
-      {requests.length === 0 ? (
+      <ProviderQuoteRequests refreshToken={quotesToken} onPendingCount={setQuotesToAnswer} />
+
+      {requests.length === 0 && quotesToAnswer > 0 ? null : requests.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
           <Calendar className="w-16 h-16 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-600 text-lg">No tienes solicitudes pendientes</p>

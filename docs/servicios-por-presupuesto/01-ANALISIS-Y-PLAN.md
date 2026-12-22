@@ -1,6 +1,6 @@
 # Servicios por presupuesto (modo provisional) — análisis y plan
 
-Fecha: 2026-12-22 · Rama: `feat/servicios-por-presupuesto` · Estado: **pendiente de aprobación, sin código escrito**
+Fecha: 2026-12-22 · Rama: `feat/servicios-por-presupuesto` · Estado: **aprobado el 2026-12-22 con todas las recomendaciones (D1–D7)**; en implementación
 
 Servicios: **Servicios fitosanitarios** y **Poda de plantas y arbustos**.
 
@@ -9,9 +9,7 @@ podido consultar producción (la conexión con Supabase no respondió).
 
 ---
 
-## 1. Decisiones que necesito de ti
-
-Cada una lleva mi recomendación. Si respondes «todo como recomiendas», empiezo con eso.
+## 1. Decisiones (aprobadas: en todas, la opción recomendada)
 
 ### D1 · ¿Cuándo se cobra el gasto de gestión: antes o después de elegir día y hora?
 

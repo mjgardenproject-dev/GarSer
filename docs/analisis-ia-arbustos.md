@@ -50,7 +50,7 @@ estado, todos editables.
 
 ### Fase 3 — Análisis Gemini
 - **Una llamada por grupo** (`analyzeShrubGroup`).
-- Config: `gemini-2.5-flash`, `temperature 0`, `topP 1`, `topK 1`,
+- Config: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`), razonamiento `high`,
   `response_mime_type: application/json`.
 - Salida: `tareas[]` con `superficie_m2` (política de área bruta del macizo),
   `tamano_dominante`, `estado_plantas`, confidences, `referencia_escala` y
@@ -92,7 +92,7 @@ Payload → `buildAuthoritativeBookingQuote` (por jardinero, en ProvidersPage):
 ## 2. System prompt Gemini 2.5 Flash
 
 ### Configuración (producción)
-- model: `gemini-2.5-flash` · temperature 0 · topP 1 · topK 1
+- model: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`) · razonamiento high
 - response_mime_type: `application/json` · reintentos: 3 con backoff solo en 429.
 
 Ensamblado: `UNIVERSAL_BACKBONE` + módulo específico (fuente en `new_prompts.ts`):

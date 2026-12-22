@@ -58,7 +58,7 @@ estado, todos confirmables.
 
 ### Fase 3 — Análisis Gemini
 - **Una llamada por zona** con ambas caras etiquetadas (`analyzeHedgeZone`).
-- Config: `gemini-2.5-flash`, `temperature 0`, `topP 1`, `topK 1`,
+- Config: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`), razonamiento `high`,
   `response_mime_type: application/json`.
 - Salida: tarea raíz con `longitud_m`/`altura_m` base, `tipo_seto`, `estado_seto`,
   `detalle_caras` (por cara), `resumen_medicion`, confidences y `referencia_escala`.
@@ -107,7 +107,7 @@ jardinero no aparece.
 
 ## 2. System prompt Gemini 2.5 Flash
 
-Config: `gemini-2.5-flash` · temperature 0 · topP 1 · topK 1 ·
+Config: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`) · razonamiento high ·
 `response_mime_type: application/json` · reintentos: 3 con backoff solo en 429.
 
 Ensamblado: `UNIVERSAL_BACKBONE` + módulo específico (fuente en `new_prompts.ts`):

@@ -87,7 +87,7 @@ jardinero fuera.
 
 ## 2. System prompt Gemini 2.5 Flash (SSOT, modo QA)
 
-Config: `gemini-2.5-flash` · temperature 0 · topP 1 · topK 1 ·
+Config: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`) · razonamiento high ·
 `response_mime_type: application/json`.
 
 - **Objetivo**: superficie consolidada de malas hierbas + estado.

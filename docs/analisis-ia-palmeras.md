@@ -51,7 +51,7 @@ confirma: cantidad, especie, banda de altura, estado, extras y pregunta de acces
 
 ### Fase 3 — Análisis Gemini
 - **Una llamada por grupo de palmeras** (`analyzePalmGroup`): aísla errores entre grupos.
-- Config real de producción: `gemini-2.5-flash`, `temperature 0`, `topP 1`, `topK 1`,
+- Config real de producción: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`), razonamiento `high`,
   `response_mime_type: application/json` (settings deterministas compartidos
   `DETERMINISTIC_PROMPT_SETTINGS`).
 - Entrada: backbone universal (dedup multi-foto, niveles de calidad, códigos de
@@ -111,7 +111,7 @@ Cobertura parcial (especie/banda sin precio del jardinero) → `partial_palm_cov
 ## 2. System prompt Gemini 2.5 Flash
 
 ### Configuración de la llamada (producción)
-- model: `gemini-2.5-flash` (env `GEMINI_MODEL`)
+- model: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`) (env `GEMINI_MODEL`)
 - temperature: 0 · topP: 1 · topK: 1 (determinista, repetible)
 - response_mime_type: `application/json`
 - Reintentos: 3 con backoff exponencial solo en 429; errores → `reasons[]` técnicos.

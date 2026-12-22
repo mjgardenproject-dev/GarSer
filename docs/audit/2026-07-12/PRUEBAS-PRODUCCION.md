@@ -2290,6 +2290,7 @@ Antes: saldo cargado en Google AI Studio y función `ai-pricing-estimator` despl
 - [ ] 59.2 Lo mismo con sesión iniciada y con 5 fotos hechas con la cámara a la vez: termina sin error.
 - [ ] 59.3 Subir una foto que no sea un jardín (p. ej. una mesa): no se inventa una superficie.
 - [ ] 59.4 En los registros de la función no aparece «Foto no utilizable» ni «rechazada por no ser de nuestro Storage».
+- [ ] 59.5 En los registros pone `Calling Gemini Model: gemini-helium`, y el análisis de 5 fotos tarda un tiempo aceptable (apuntar los segundos). Si se hace largo, crear el secreto `GEMINI_THINKING_LEVEL=medium`.
 
 ---
 

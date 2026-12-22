@@ -48,7 +48,7 @@ de acceso.
 
 ### Fase 3 — Análisis Gemini
 - **Una llamada por grupo** (`analyzeTreeGroup`).
-- Config: `gemini-2.5-flash`, `temperature 0`, `topP 1`, `topK 1`,
+- Config: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`), razonamiento `high`,
   `response_mime_type: application/json` (settings deterministas compartidos).
 - Salida: `arboles[]`, un objeto por árbol objetivo distinto (el principal primero), con
   `altura_m` (altura TOTAL), `size_band`, confidences, `referencia_escala` y
@@ -96,7 +96,7 @@ repite cada grupo según `quantity`:
 ## 2. System prompt Gemini 2.5 Flash
 
 ### Configuración (producción)
-- model: `gemini-2.5-flash` · temperature 0 · topP 1 · topK 1
+- model: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`) · razonamiento high
 - response_mime_type: `application/json`
 - Reintentos: 3 con backoff solo en 429.
 

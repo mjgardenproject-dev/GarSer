@@ -37,14 +37,6 @@ export interface PromptAssembly {
   messages: PromptMessage[];
 }
 
-export interface PromptModelSettings {
-  temperature: number;
-  topP: number;
-  topK: number;
-  frequencyPenalty: number;
-  presencePenalty: number;
-}
-
 interface PromptModule {
   service: AnalysisService;
   objective: string[];
@@ -67,14 +59,6 @@ const UNIVERSAL_QUALITY_CODES: AnalysisQualityReasonCode[] = [
   'CONFLICTING_ANGLES',
   'INSUFFICIENT_COVERAGE',
 ];
-
-export const DETERMINISTIC_PROMPT_SETTINGS: PromptModelSettings = {
-  temperature: 0,
-  topP: 1,
-  topK: 1,
-  frequencyPenalty: 0,
-  presencePenalty: 0,
-};
 
 const FLEXIBLE_SERVICE_MAP: Record<string, AnalysisService> = {
   cesped: 'Corte de césped',

@@ -129,7 +129,6 @@ interface EstimationInput {
     face_b_urls?: string[];
   };
   serviceName?: string; // Optional: Name of the primary service for specific prompting
-  model?: 'gpt-4o-mini' | 'gemini-2.5-flash'; // Nuevo selector de modelo
   phytosanitary_scopes?: string[];
 }
 
@@ -195,7 +194,6 @@ export async function estimateWorkWithAI(input: EstimationInput): Promise<Estima
         hedge_faces: input.hedgeFaces,
         photo_count: input.photoCount,
         service_name: input.serviceName,
-        model: input.model || 'gemini-2.5-flash',
         phytosanitary_scopes: input.phytosanitary_scopes,
       },
     });
@@ -214,7 +212,6 @@ export async function estimateWorkWithAI(input: EstimationInput): Promise<Estima
             legacyResponse: { tareas: [], reasons: ['PROVIDER_RATE_LIMIT'] },
             sourcePhotoCount: input.photoCount,
             provider: 'internal',
-            model: input.model || 'gemini-2.5-flash',
           }),
           rawResponse: { error: 'rate_limited' },
         };
@@ -237,7 +234,6 @@ export async function estimateWorkWithAI(input: EstimationInput): Promise<Estima
       },
       sourcePhotoCount: input.photoCount,
       provider: 'google',
-      model: input.model || 'gemini-2.5-flash',
     });
     return { tareas, palmas, arboles, reasons, metricas_fitosanitarias, analysis_v2, rawResponse: data };
   } catch (e) {
@@ -247,7 +243,6 @@ export async function estimateWorkWithAI(input: EstimationInput): Promise<Estima
       legacyResponse: { tareas: [], reasons: ['EDGE_FUNCTION_INVOCATION_FAILED'] },
       sourcePhotoCount: input.photoCount,
       provider: 'internal',
-      model: input.model || 'gemini-2.5-flash',
     });
     return { tareas: [], analysis_v2, rawResponse: { exception: e } };
   }

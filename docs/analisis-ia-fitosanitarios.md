@@ -97,7 +97,7 @@ fitosanitarios** y sus subservicios. Los 5 entregables siguen las plantillas de 
 
 ## 2. System prompt Gemini 2.5 Flash
 
-Config: `gemini-2.5-flash` · temperature 0 · topP 1 · topK 1 ·
+Config: `gemini-helium` (ver [analisis-ia-modelo.md](analisis-ia-modelo.md); antes `gemini-2.5-flash`) · razonamiento high ·
 `response_mime_type: application/json` · reintentos: 3 con backoff solo en 429.
 
 Añadidos de esta revisión sobre el módulo existente:

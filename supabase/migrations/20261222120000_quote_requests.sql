@@ -234,7 +234,8 @@ BEGIN
     (p_request ->> 'client_latitude')::numeric, (p_request ->> 'client_longitude')::numeric,
     (p_request ->> 'distance_km')::numeric, NULLIF(BTRIM(p_request ->> 'note'), ''),
     COALESCE((p_request ->> 'requires_license')::boolean, false),
-    p_request ->> 'claimed_origin', COALESCE((p_request ->> 'link_claim_verified')::boolean, false),
+    p_request ->> 'claimed_origin',
+    COALESCE(p_request ->> 'claimed_origin' = 'provider_link' AND public.provider_link_code_matches(p_gardener_id, p_request ->> 'link_code'), false),
     now() + interval '24 hours', (p_request ->> 'previous_request_id')::uuid);
 
   INSERT INTO public.quote_request_items (request_id, position, service_id, mode, input_payload, waste_removal)
@@ -425,7 +426,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
           'photoCount', (SELECT count(*) FROM public.quote_request_photos p WHERE p.request_id = r.id AND p.service_id = i.service_id))
         ORDER BY i.position)
       FROM public.quote_request_items i JOIN public.services s ON s.id = i.service_id WHERE i.request_id = r.id)
-  ) || CASE WHEN p_viewer IN ('client', 'admin') THEN jsonb_build_object('address', r.address) ELSE '{}'::jsonb END;
+  ) || CASE WHEN p_viewer IN ('client', 'admin') THEN jsonb_build_object('address', r.address,
+    'addressCoordinates', CASE WHEN r.client_latitude IS NOT NULL AND r.client_longitude IS NOT NULL
+      THEN jsonb_build_object('lat', r.client_latitude, 'lng', r.client_longitude) END) ELSE '{}'::jsonb END;
 $$;
 REVOKE ALL ON FUNCTION private.quote_request_effective_status(public.quote_requests) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION private.quote_request_json(public.quote_requests, text) FROM PUBLIC, anon, authenticated;

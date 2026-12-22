@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('../../utils/quoteRequestService', () => ({ fetchQuoteRequest: h.fetch, signQuotePhotos: async () => [], closeQuoteRequest: vi.fn(), listQuoteRequests: async () => [] }));
 vi.mock('../../hooks/useProviderMode', () => ({ useProviderMode: () => ({ isTeam: false, isApprovedProfessional: false }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: {} }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 
 import QuoteRequestPage from './QuoteRequestPage';
 
@@ -46,6 +47,19 @@ describe('QuoteRequestPage (cliente)', () => {
     show({ status: 'expired', photosAvailable: false });
     expect(await screen.findByText('No contestó a tiempo')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Pedírselo a otro profesional' })).toBeNull();
+  });
+
+  it('fotos nuevas: solo si el problema eran las fotos o ya se han borrado', async () => {
+    show({ status: 'rejected', closeReason: 'photos_unclear' });
+    expect(await screen.findByRole('button', { name: 'Pedirlo con fotos nuevas' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pedírselo a otro profesional' })).toBeInTheDocument();
+    cleanup();
+    show({ status: 'rejected', closeReason: 'too_far' });
+    expect(await screen.findByRole('link', { name: 'Pedírselo a otro profesional' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pedirlo con fotos nuevas' })).toBeNull();
+    cleanup();
+    show({ status: 'expired', photosAvailable: false });
+    expect(await screen.findByRole('button', { name: 'Pedirlo con fotos nuevas' })).toBeInTheDocument();
   });
 
   it('el profesional no ve acciones del cliente ni la dirección, y al esperar al cliente ya no puede contestar', async () => {

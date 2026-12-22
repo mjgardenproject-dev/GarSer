@@ -419,14 +419,9 @@ async function createRequest(deps: QuoteRequestDeps, input: QuoteRequestPayload)
     throw new QuoteRequestError(409, reason?.code || 'provider_unavailable', EXCLUSION_FOR_CLIENT[reason?.code || ''] || 'Este profesional no puede recibir tu solicitud ahora mismo. Elige otro.');
   }
 
-  // El enlace del profesional se contrasta ahora y se guarda: la espera no le quita la ventaja al cliente.
+  // El enlace del profesional se contrasta ahora (lo hace create_quote_request) y se guarda: la espera no
+  // le quita la ventaja al cliente.
   const claimsLink = String(payload.originProviderId || '') === providerId;
-  let linkVerified = false;
-  if (claimsLink) {
-    const { data, error } = await admin.rpc('provider_link_code_matches', { p_provider_id: providerId, p_code: normalizeProviderLinkCode(payload.originLinkCode) });
-    if (error) throw error;
-    linkVerified = data === true;
-  }
 
   const photos = await placePhotos(admin, { clientId, requestId, previousRequestId, items });
   const { error } = await admin.rpc('create_quote_request', {
@@ -442,7 +437,7 @@ async function createRequest(deps: QuoteRequestDeps, input: QuoteRequestPayload)
       note: String(payload.note || '').trim().slice(0, QUOTE_NOTE_MAX),
       requires_license: requiresLicense,
       claimed_origin: claimsLink ? 'provider_link' : null,
-      link_claim_verified: linkVerified,
+      link_code: claimsLink ? normalizeProviderLinkCode(payload.originLinkCode) : null,
       previous_request_id: previousRequestId,
     },
     p_items: items.map((item) => ({ service_id: item.service.id, mode: item.mode, input_payload: item.bookingInput, waste_removal: item.wasteRemoval })),

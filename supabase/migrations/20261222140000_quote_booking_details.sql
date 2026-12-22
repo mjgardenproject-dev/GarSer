@@ -99,3 +99,9 @@ DROP POLICY IF EXISTS booking_photos_keep_quote_request_photos ON storage.object
 CREATE POLICY booking_photos_keep_quote_request_photos ON storage.objects
   AS RESTRICTIVE FOR DELETE TO authenticated
   USING (bucket_id <> 'booking-photos' OR NOT public.is_quote_request_photo(name));
+
+-- La persona del equipo que hace el trabajo ve sus fotos (el fichero ya lo permitía can_read_booking_photo;
+-- faltaba la lista). Solo mientras el trabajo es suyo: is_booking_assignee.
+DROP POLICY IF EXISTS "Booking assignee can read booking media" ON public.booking_media;
+CREATE POLICY "Booking assignee can read booking media" ON public.booking_media
+  FOR SELECT TO authenticated USING (public.is_booking_assignee(booking_id));

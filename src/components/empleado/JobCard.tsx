@@ -4,8 +4,10 @@ import { es } from 'date-fns/locale';
 import { CheckCircle2, ChevronDown, Clock, Loader2, MapPin, Navigation, Phone, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ServiceDetailCard from '../gardener/ServiceDetailCard';
+import PhotoGallery from '../common/PhotoGallery';
 import { useConfirmDialog } from '../common/ConfirmDialog';
 import { fetchBookingServiceDetails, type BookingServiceInput } from '../../utils/bookingServiceDetails';
+import { fetchBookingMediaMap } from '../../utils/bookingMediaService';
 import { markGardenerFinished } from '../../utils/bookingIncidentService';
 import type { MyJob, MyJobDay } from '../../hooks/useMyJobs';
 import { formatDateRange } from '../../utils/jobShape';
@@ -31,6 +33,7 @@ const JobCard: React.FC<{ job: MyJob; day?: MyJobDay; showDate?: boolean; onChan
   const teamSize = Number(job.team_size || 1);
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState<BookingServiceInput | null | undefined>(undefined);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [finishing, setFinishing] = useState(false);
   const { openConfirm, confirmDialog } = useConfirmDialog();
 
@@ -43,6 +46,8 @@ const JobCard: React.FC<{ job: MyJob; day?: MyJobDay; showDate?: boolean; onChan
     const next = !open;
     setOpen(next);
     if (next && details === undefined) {
+      // Aparte: si las fotos fallan, lo que hay que hacer sale igual.
+      void fetchBookingMediaMap([job.booking_id]).then((map) => setPhotos(map[job.booking_id] || []), () => undefined);
       try {
         setDetails(await fetchBookingServiceDetails(job.booking_id));
       } catch {
@@ -153,7 +158,8 @@ const JobCard: React.FC<{ job: MyJob; day?: MyJobDay; showDate?: boolean; onChan
           ) : (
             <ServiceDetailCard durationHours={job.duration_hours} dataInputMode={details?.dataInputMode} serviceInput={details} />
           )}
-          {job.notes && <p className="mt-2 rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-700">{job.notes}</p>}
+          {photos.length > 0 && <div className="mt-2"><PhotoGallery urls={photos} label="Fotos del cliente" /></div>}
+          {(job.notes || details?.clientNote) && <p className="mt-2 whitespace-pre-line break-words rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-700">{job.notes || details?.clientNote}</p>}
         </div>
       )}
       {confirmDialog}

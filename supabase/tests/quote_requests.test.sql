@@ -240,6 +240,18 @@ BEGIN
   PERFORM pg_temp.check_that((SELECT array_agg(storage_path) = ARRAY['drafts/' || v_cli || '/requests/vieja.jpg'] FROM public.list_quote_photo_cleanup() WHERE request_id IS NULL AND storage_path LIKE 'drafts/' || v_cli || '%'),
     'T7: las fotos sin enviar no se limpian bien');
 
+  -- E: las fotos de la reserva, para quien hace el trabajo y para nadie más (la regla entera está en is_booking_assignee).
+  PERFORM pg_temp.check_that((SELECT qual LIKE '%is_booking_assignee(booking_id)%' AND roles = '{authenticated}' FROM pg_policies
+    WHERE tablename = 'booking_media' AND policyname = 'Booking assignee can read booking media'), 'E1: el empleado asignado no ve las fotos del trabajo');
+
+  -- L: el enlace del profesional se comprueba al pedir, con su clave; una falsa no da la ventaja.
+  INSERT INTO public.provider_booking_links (provider_id, code) VALUES (v_pro, repeat('ab', 16)) ON CONFLICT (provider_id) DO UPDATE SET code = EXCLUDED.code;
+  FOR v_n IN 1..2 LOOP
+    v_json := jsonb_build_object('id', gen_random_uuid(), 'address', 'Calle Falsa 123', 'claimed_origin', 'provider_link', 'link_code', repeat(CASE v_n WHEN 1 THEN 'ab' ELSE 'cd' END, 16));
+    v_quote2 := public.create_quote_request(v_cli2, v_pro, v_json, jsonb_build_array(jsonb_build_object('service_id', CASE v_n WHEN 1 THEN v_shrub ELSE v_phyto END, 'mode', 'quote')), '[]'::jsonb);
+    PERFORM pg_temp.check_that((SELECT link_claim_verified = (v_n = 1) FROM public.quote_requests WHERE id = v_quote2), 'L' || v_n || ': la clave del enlace no se comprueba bien');
+  END LOOP;
+
   -- B: suspensión y baja.
   UPDATE public.quote_requests SET status = 'quoted', closed_at = NULL, valid_until = now() + interval '5 days' WHERE id = v_req2;
   DELETE FROM public.notification_outbox;

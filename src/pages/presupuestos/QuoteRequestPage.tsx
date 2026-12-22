@@ -9,9 +9,11 @@ import { useConfirmDialog } from '../../components/common/ConfirmDialog';
 import QuoteAnswerForm from '../../components/quotes/QuoteAnswerForm';
 import QuoteBreakdown from '../../components/quotes/QuoteBreakdown';
 import { formatMoment, quoteServiceNames, quoteStatusLabel, QUOTE_TONE_CLASS } from '../../components/quotes/quoteText';
+import { useAuth } from '../../contexts/AuthContext';
 import { useProviderMode } from '../../hooks/useProviderMode';
 import { useRefreshOnReturn } from '../../hooks/useRefreshOnReturn';
 import { quoteCloseReasonForClient } from '../../shared/quoteModeCore';
+import { clearBookingResumeStorage, writeBookingResume } from '../../utils/bookingResumeStorage';
 import { closeQuoteRequest, fetchQuoteRequest, signQuotePhotos, type QuoteRequest } from '../../utils/quoteRequestService';
 
 const primary = 'inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-emerald-700 px-5 text-base font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 [touch-action:manipulation]';
@@ -53,6 +55,7 @@ const QuoteRequestPage: React.FC = () => {
   const location = useLocation();
   const justSent = Boolean((location.state as { justSent?: boolean } | null)?.justSent);
   const { isTeam, isApprovedProfessional } = useProviderMode();
+  const { user } = useAuth();
   const { openConfirm, confirmDialog } = useConfirmDialog();
   const [request, setRequest] = useState<QuoteRequest | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -121,6 +124,17 @@ const QuoteRequestPage: React.FC = () => {
 
   const label = quoteStatusLabel(request);
   const canResend = ['rejected', 'expired', 'declined', 'quote_expired', 'withdrawn'].includes(request.status) && request.photosAvailable;
+  // Si el problema eran las fotos (o ya se han borrado), se pide otra vez con fotos nuevas, también al mismo.
+  const canStartAgain = !['sent', 'quoted', 'booked'].includes(request.status) && (request.closeReason === 'photos_unclear' || !request.photosAvailable);
+  const startAgain = () => {
+    if (!user?.id) return;
+    clearBookingResumeStorage({ userId: user.id, flow: 'wizard', includeAnonFallback: true });
+    writeBookingResume('draft', 'wizard', {
+      bookingData: { address: request.address, addressCoordinates: request.addressCoordinates ?? undefined, serviceIds: request.items.map((item) => item.serviceId) },
+      currentStep: request.address && request.addressCoordinates ? 2 : 0,
+    }, { userId: user.id });
+    navigate('/reservar');
+  };
   const several = request.items.length > 1;
   const asked = (
     <section aria-labelledby="quote-request-title" className={card}>
@@ -184,6 +198,7 @@ const QuoteRequestPage: React.FC = () => {
         <p className="mt-0.5 text-sm text-gray-600">Con {request.providerName}</p>
         <p className="mt-3 text-sm leading-6 text-gray-800">{clientStatusText(request)}</p>
         {canResend && <Link to={`/presupuestos/${request.id}/otro`} className={`${primary} mt-4`}>Pedírselo a otro profesional</Link>}
+        {canStartAgain && <button type="button" onClick={startAgain} className={`${canResend ? secondary : primary} mt-3`}>Pedirlo con fotos nuevas</button>}
         {request.status === 'booked' && <Link to="/bookings" className={`${primary} mt-4`}>Ver mis reservas</Link>}
       </section>
 

@@ -21,6 +21,7 @@ export interface QuoteRequest {
   /** Población; la dirección exacta solo la ve el cliente hasta que hay reserva (D7). */
   areaLabel: string | null;
   address?: string;
+  addressCoordinates?: { lat: number; lng: number } | null;
   distanceKm: number | null;
   note: string | null;
   requiresLicense: boolean;

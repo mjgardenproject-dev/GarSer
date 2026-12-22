@@ -11,6 +11,8 @@ import { TreePruningServiceConfig } from '../../../types/treePruning';
 import ShrubPricingConfigurator, { ShrubPricingConfig } from '../ShrubPricingConfigurator';
 import PhytosanitaryPricingConfigurator, { PhytosanitaryPricingConfig } from '../PhytosanitaryPricingConfigurator';
 import WeedingPricingConfigurator, { WeedingPricingConfig } from '../WeedingPricingConfigurator';
+import QuoteModePricingConfigurator from '../QuoteModePricingConfigurator';
+import { isQuoteMode, type QuoteConfig } from '../../../shared/quoteModeCore';
 import { useConfirmDialog } from '../../common/ConfirmDialog';
 import ResetOptionsModal from '../../common/ResetOptionsModal';
 import { ensurePhytosanitaryPersistedConfig } from '../../../utils/phytosanitaryConfig';
@@ -47,6 +49,10 @@ interface ServicesTabProps {
   };
   savedConfigs: any;
   licenseStatus: 'pending' | 'approved' | 'rejected' | 'expired' | null;
+  /** Servicios por presupuesto: la tarifa provisional guardada (por id de servicio) y cómo se guarda. */
+  savedQuoteConfigs?: Record<string, unknown>;
+  onSaveQuoteConfig?: (serviceId: string, config: QuoteConfig) => Promise<boolean>;
+  isTeam?: boolean;
   /** D3: lleva al jardinero a la pestaña donde sube/renueva su carnet, cerrando este panel. */
   onGoToLicense: () => void;
 }
@@ -82,6 +88,9 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
   setConfigs,
   savedConfigs,
   licenseStatus,
+  savedQuoteConfigs,
+  onSaveQuoteConfig,
+  isTeam = false,
   onGoToLicense
 }) => {
   const uncoveredServiceIds = new Set(uncoveredServiceIdsProp || []);
@@ -94,6 +103,9 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showResetOptions, setShowResetOptions] = useState(false);
+  // Por presupuesto: «Restablecer» vuelve a montar el formulario con lo guardado.
+  const [quoteFormKey, setQuoteFormKey] = useState(0);
+  const quoteModeOpen = isQuoteMode(slideOverService);
   const { openConfirm, confirmDialog } = useConfirmDialog();
 
   // Lo último que dice ProfileSettings sobre «¿se puede activar?»: tras guardar, esa respuesta cambia en
@@ -163,7 +175,7 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
         // para que el jardinero pueda reintentar sin perder lo escrito.
       },
       onCancel: () => {
-        if (slideOverService && SERVICE_RESET[slideOverService.name]) {
+        if (slideOverService && !quoteModeOpen && SERVICE_RESET[slideOverService.name]) {
           SERVICE_RESET[slideOverService.name](setConfigs, savedConfigs[slideOverService.name]);
         }
         closeSlideOver();
@@ -216,6 +228,7 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
               hasError={false}
               canActivate={canActivateService(service.id)}
               noTeamMember={uncoveredServiceIds.has(service.id)}
+              licenseMissing={!isTeam && isQuoteMode(service) && Boolean(service.quote_options?.requires_license) && licenseStatus !== 'approved'}
               onToggle={() => {
                 // Sin precio todavía no se puede activar: en vez de un error, se explica y se abre su
                 // configuración (el botón «Activar» claro no es un botón muerto).
@@ -244,7 +257,7 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
           <>
             <button
               type="button"
-              onClick={() => setShowResetOptions(true)}
+              onClick={() => (quoteModeOpen ? setQuoteFormKey((key) => key + 1) : setShowResetOptions(true))}
               disabled={!isDirty || saving}
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
@@ -267,7 +280,22 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
           </>
         }
       >
-        {slideOverService && (
+        {slideOverService && quoteModeOpen && (
+          <div className="pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-12">
+            <QuoteModePricingConfigurator
+              key={`${slideOverService.id}:${quoteFormKey}`}
+              options={slideOverService.quote_options}
+              savedConfig={savedQuoteConfigs?.[slideOverService.id]}
+              onSave={async (config) => (await onSaveQuoteConfig?.(slideOverService.id, config)) ?? false}
+              registerSave={(fn) => setRegisteredSave(() => fn)}
+              onDirtyChange={setIsDirty}
+              licenseStatus={licenseStatus}
+              isTeam={isTeam}
+              onGoToLicense={() => { setSlideOverService(null); onGoToLicense(); }}
+            />
+          </div>
+        )}
+        {slideOverService && !quoteModeOpen && (
           <div className="pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-12">
             {slideOverService.name === 'Poda de palmeras' && (
               <PalmPricingConfigurator

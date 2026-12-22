@@ -11,6 +11,7 @@ import ServicesStep from '../../components/activation/ServicesStep';
 import QuestionScreen from '../../components/activation/QuestionScreen';
 import ServiceReview from '../../components/activation/ServiceReview';
 import PhytoStep from '../../components/activation/PhytoStep';
+import QuoteServiceStep from '../../components/activation/QuoteServiceStep';
 import ScheduleStep from '../../components/activation/ScheduleStep';
 import TeamStep, { type TeamAnswer } from '../../components/activation/TeamStep';
 import FinishStep from '../../components/activation/FinishStep';
@@ -52,7 +53,8 @@ import {
   type ActivationStepId,
 } from '../../activation/activationFlow';
 import { ACTIVATION_SERVICES, serviceInfo, sortActivationServices, type ActivationServiceName } from '../../activation/serviceCatalog';
-import { loadActivationData, saveCoverage, saveServiceConfig, type ActivationData } from '../../activation/activationData';
+import { loadActivationData, saveCoverage, saveQuoteConfig, saveServiceConfig, type ActivationData } from '../../activation/activationData';
+import { isQuoteConfigReady } from '../../shared/quoteModeCore';
 import { supabase } from '../../lib/supabase';
 
 // Cuestionario «Activa tu cuenta» (2026-11-11). Lo abre el panel mientras al profesional le falte algo
@@ -191,7 +193,7 @@ const ActivationWizardPage: React.FC = () => {
   const firstIndexFor = (next: ActivationStepId): number => {
     if (!next.startsWith('service:')) return 0;
     const name = next.slice('service:'.length) as ActivationServiceName;
-    const q = SERVICE_QUESTIONNAIRES[name];
+    const q = data.quoteServices[name] ? undefined : SERVICE_QUESTIONNAIRES[name];
     const saved = data.savedServices[name]?.config;
     if (!q || !saved || progress.serviceAnswers?.[name]) return 0;
     try {
@@ -213,7 +215,9 @@ const ActivationWizardPage: React.FC = () => {
 
   // ── Tarifas de un servicio (sub-pasos 2.1, 2.2…) ──
   const serviceName = step.startsWith('service:') ? (step.slice('service:'.length) as ActivationServiceName) : null;
-  const questionnaire = serviceName ? SERVICE_QUESTIONNAIRES[serviceName] : undefined;
+  // Por presupuesto no hay cuestionario de tarifas: solo el precio por hora (y los restos).
+  const quoteOptions = serviceName ? data.quoteServices[serviceName] : undefined;
+  const questionnaire = serviceName && !quoteOptions ? SERVICE_QUESTIONNAIRES[serviceName] : undefined;
   const serviceAnswers: Answers = serviceName && questionnaire
     ? progress.serviceAnswers?.[serviceName] ?? questionnaire.fromConfig(data.savedServices[serviceName]?.config)
     : {};
@@ -399,11 +403,28 @@ const ActivationWizardPage: React.FC = () => {
         {busy ? 'Guardando tu horario…' : 'Guardar horario y seguir'}
       </button>
     );
-  } else if (serviceName === 'Servicios fitosanitarios') {
+  } else if (serviceName && (quoteOptions || serviceName === 'Servicios fitosanitarios')) {
     const serviceId = data.serviceIds[serviceName];
     const wasActive = data.savedServices[serviceName]?.active ?? false;
     body = (
       <>
+        {quoteOptions ? (
+          <QuoteServiceStep
+            key={serviceName}
+            serviceName={serviceName}
+            options={quoteOptions}
+            savedConfig={data.savedServices[serviceName]?.quoteConfig}
+            licenseStatus={setup.status?.license.status ?? null}
+            isTeam={isTeam}
+            registerSave={(fn) => setPhytoSave(() => fn)}
+            onSave={async (config) => {
+              if (!serviceId) return false;
+              const ok = await saveQuoteConfig(user.id, serviceId, data.serviceUnits[serviceName] ?? 'area', config, wasActive);
+              if (ok) setData({ ...data, savedServices: { ...data.savedServices, [serviceName]: { config: data.savedServices[serviceName]?.config, active: wasActive, quoteConfig: config } } });
+              return ok;
+            }}
+          />
+        ) : (
         <PhytoStep
           savedConfig={data.savedServices[serviceName]?.config}
           licenseStatus={setup.status?.license.status ?? null}
@@ -415,12 +436,13 @@ const ActivationWizardPage: React.FC = () => {
             return ok;
           }}
         />
+        )}
         <button
           type="button"
           onClick={() => advance()}
           className="mt-6 inline-flex min-h-11 items-center rounded text-sm font-semibold text-gray-600 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 [touch-action:manipulation]"
         >
-          Configurar fitosanitarios más tarde
+          Configurar {serviceInfo(serviceName).short.toLowerCase()} más tarde
         </button>
       </>
     );
@@ -436,7 +458,7 @@ const ActivationWizardPage: React.FC = () => {
           try {
             const result = await phytoSave();
             if (result === 'success') advance();
-            else setServiceError(result === 'invalid' ? 'Revisa los campos marcados en rojo: faltan tarifas o rendimientos.' : 'No se ha podido guardar. Inténtalo de nuevo.');
+            else setServiceError(result === 'invalid' ? quoteOptions ? 'Revisa los campos marcados en rojo.' : 'Revisa los campos marcados en rojo: faltan tarifas o rendimientos.' : 'No se ha podido guardar. Inténtalo de nuevo.');
           } finally {
             setBusy(false);
           }
@@ -605,7 +627,11 @@ const ActivationWizardPage: React.FC = () => {
       </button>
     );
   } else if (step === 'finish') {
-    const readyNames = selected.filter((name) => isSavedServiceConfigValid(name, data.savedServices[name]?.config));
+    const readyNames = selected.filter((name) => (
+      data.quoteServices[name]
+        ? isQuoteConfigReady(data.savedServices[name]?.quoteConfig, data.quoteServices[name])
+        : isSavedServiceConfigValid(name, data.savedServices[name]?.config)
+    ));
     const summary = {
       zone: data.hasCoordinates ? `${placeLabel(data.address) || data.address} · ${data.maxDistance} km` : null,
       services: selected.map((name) => ({ name, ready: readyNames.includes(name) })),

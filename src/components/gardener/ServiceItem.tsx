@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react';
 import { Service } from '../../types';
 import ServiceActivateButton from './ServiceActivateButton';
 import { serviceActivationState } from '../../utils/serviceActivation';
+import { isQuoteMode } from '../../shared/quoteModeCore';
 
 interface ServiceItemProps {
   service: Service;
@@ -14,6 +15,8 @@ interface ServiceItemProps {
   onConfigClick: () => void;
   /** QA-044: cuenta con equipo y nadie que trabaje tiene asignado este servicio (no se puede reservar). */
   noTeamMember?: boolean;
+  /** Por presupuesto con carnet obligatorio y sin carnet aprobado (jardinero sin equipo). */
+  licenseMissing?: boolean;
 }
 
 // Una fila por servicio (2026-11-05): nombre + qué le falta, el botón «Activar» (tres estados) y el
@@ -27,21 +30,29 @@ const ServiceItem: React.FC<ServiceItemProps> = ({
   onToggle,
   onConfigClick,
   noTeamMember = false,
+  licenseMissing = false,
 }) => {
   const state = serviceActivationState(isActive, canActivate);
   // QA-181: GarSer ha pausado el servicio para todos: aunque esté activado, nadie puede reservarlo.
   const pausedByGarser = service.is_active === false;
-  const missingWorker = state === 'active' && (noTeamMember || pausedByGarser);
+  // Por presupuesto, activado pero sin su precio por hora: no le llega nada.
+  const quoteMode = isQuoteMode(service);
+  const missingRate = quoteMode && !canActivate;
+  const missingWorker = state === 'active' && (noTeamMember || pausedByGarser || missingRate || licenseMissing);
   const hint = hasError
     ? 'Configuración incompleta'
     : pausedByGarser
       ? 'GarSer ha pausado este servicio: ahora mismo los clientes no pueden reservarlo. Tu configuración se conserva.'
+    : state === 'active' && missingRate
+      ? 'Ahora va por presupuesto: pon tu precio por hora con el engranaje para recibir solicitudes'
+    : state === 'active' && licenseMissing
+      ? 'Activado, pero sin el carnet fitosanitario aprobado no te llegan solicitudes. Súbelo en «Personal»'
     : missingWorker
       ? `Activado, pero nadie de tu equipo lo hace y los clientes no pueden reservarlo. Asígnalo en «Equipo»${
           service.name === 'Servicios fitosanitarios' ? ' a alguien con el carnet fitosanitario aprobado' : ''
         }.`
     : state === 'active'
-      ? 'Activado: los clientes pueden reservarlo'
+      ? quoteMode ? 'Activado: los clientes pueden pedirte presupuesto' : 'Activado: los clientes pueden reservarlo'
       : state === 'ready'
         ? 'Configurado. Falta activarlo'
         : 'Primero configura tu precio con el engranaje';

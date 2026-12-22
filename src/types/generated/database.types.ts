@@ -15,6 +15,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_quote_requests: { Args: never; Returns: Json }
+      close_my_quote_request: { Args: { p_request_id: string }; Returns: Json }
+      count_pending_quote_requests: { Args: never; Returns: number }
+      get_quote_request: { Args: { p_request_id: string }; Returns: Json }
+      list_my_quote_requests: { Args: { p_as?: string }; Returns: Json }
+      reject_quote_request: {
+        Args: { p_message?: string; p_reason: string; p_request_id: string }
+        Returns: Json
+      }
       graphql: {
         Args: {
           extensions?: Json
@@ -2103,6 +2112,7 @@ export type Database = {
           currency: string
           gardener_id: string
           price_per_unit: number
+          quote_config: Json | null
           service_id: string
           unit_type: string
           updated_at: string | null
@@ -2114,6 +2124,7 @@ export type Database = {
           currency?: string
           gardener_id: string
           price_per_unit: number
+          quote_config?: Json | null
           service_id: string
           unit_type: string
           updated_at?: string | null
@@ -2125,6 +2136,7 @@ export type Database = {
           currency?: string
           gardener_id?: string
           price_per_unit?: number
+          quote_config?: Json | null
           service_id?: string
           unit_type?: string
           updated_at?: string | null
@@ -2614,6 +2626,7 @@ export type Database = {
       }
       services: {
         Row: {
+          booking_mode: string
           created_at: string | null
           description: string
           hourly_rate: number | null
@@ -2624,10 +2637,12 @@ export type Database = {
           measurement: string | null
           name: string
           pricing_method: string | null
+          quote_options: Json
           required_by_services: string[] | null
           status: string | null
         }
         Insert: {
+          booking_mode?: string
           created_at?: string | null
           description: string
           hourly_rate?: number | null
@@ -2638,10 +2653,12 @@ export type Database = {
           measurement?: string | null
           name: string
           pricing_method?: string | null
+          quote_options?: Json
           required_by_services?: string[] | null
           status?: string | null
         }
         Update: {
+          booking_mode?: string
           created_at?: string | null
           description?: string
           hourly_rate?: number | null
@@ -2652,6 +2669,7 @@ export type Database = {
           measurement?: string | null
           name?: string
           pricing_method?: string | null
+          quote_options?: Json
           required_by_services?: string[] | null
           status?: string | null
         }

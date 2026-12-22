@@ -22,6 +22,10 @@ export interface ProviderSetupService {
   /** Sale a los clientes (para fitosanitarios, al menos en los ecológicos). */
   visible: boolean;
   visible_chemical: boolean;
+  /** Por presupuesto (modo provisional): le falta su precio por hora / el carnet hace falta siempre. */
+  quote_mode?: boolean;
+  quote_rate_missing?: boolean;
+  license_always?: boolean;
 }
 
 export interface ProviderSetupMember {
@@ -234,6 +238,18 @@ function servicesStep(status: ProviderSetupStatus): SetupStep {
       cta: { label: 'Configurar servicios', target: { kind: 'profile', tab: 'services' } },
     };
   }
+  const rateMissing = status.services.filter((s) => s.quote_rate_missing).map((s) => s.name);
+  if (rateMissing.length > 0) {
+    return {
+      id: 'services',
+      title: 'Servicios y precios',
+      detail: `${joinNames(rateMissing)} ${plural(rateMissing.length, 'funciona', 'funcionan')} ahora por presupuesto: pon tu precio por hora para recibir solicitudes.`,
+      state: 'todo',
+      services,
+      howTo: ['Toca el engranaje del servicio.', 'Pon tu precio por hora y pulsa «Guardar cambios».'],
+      cta: { label: 'Poner mi precio por hora', target: { kind: 'profile', tab: 'services' } },
+    };
+  }
   const extra = ready.length > 0 ? ` Tienes además ${toActivate}: ${serviceList(ready.map((s) => s.name))}.` : '';
   return {
     id: 'services',
@@ -322,6 +338,22 @@ function soloLicenseStep(status: ProviderSetupStatus): SetupStep | null {
   if (!status.services.some((s) => s.needs_license)) return null;
   const base = { id: 'license' as const, title: 'Carnet fitosanitario' };
   const cta = (label: string) => ({ label, target: { kind: 'profile', tab: 'personal' } as SetupTarget });
+  const always = status.services.filter((s) => s.license_always);
+  if (!status.license.active && always.length > 0) {
+    // Por presupuesto (D5): sin carnet no llega ninguna solicitud, tampoco de tratamientos ecológicos.
+    const name = joinNames(always.map((s) => s.name));
+    if (status.license.status === 'pending') {
+      return { ...base, state: 'review', detail: `GarSer lo está revisando. Cuando esté aprobado empezarás a recibir solicitudes de ${name}.` };
+    }
+    const renew = status.license.status === 'expired' || status.license.status === 'approved';
+    return {
+      ...base,
+      state: renew ? 'warning' : 'todo',
+      detail: `${renew ? 'Tu carnet ha caducado' : 'Falta tu carnet aprobado'}: sin él no recibes solicitudes de ${name}, tampoco para tratamientos ecológicos.`,
+      howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi perfil», pestaña «Personal».', 'GarSer la revisa y te avisa.'],
+      cta: cta(renew ? 'Renovar carnet' : 'Subir carnet'),
+    };
+  }
   if (status.license.active) {
     return { ...base, state: 'done', detail: 'Aprobado: apareces también en los tratamientos con producto químico.' };
   }
@@ -450,7 +482,7 @@ function companyLicenseStep(status: ProviderSetupStatus, team: ProviderSetupTeam
     return {
       ...base,
       state: 'review',
-      detail: `GarSer está revisando ${whoseLicense(inReview)}. Mientras, ${joinNames(missing.map((s) => s.name))} no sale en los tratamientos químicos.`,
+      detail: `GarSer está revisando ${whoseLicense(inReview)}. Mientras, ${joinNames(missing.map((s) => s.name))} ${missing.some((s) => s.license_always) ? 'no recibe solicitudes' : 'no sale en los tratamientos químicos'}.`,
     };
   }
   const owner = team.members.find((m) => m.role === 'owner');
@@ -460,7 +492,9 @@ function companyLicenseStep(status: ProviderSetupStatus, team: ProviderSetupTeam
   // los ecológicos. Con alguien que lo hace (o desbroce con herbicida), falta solo lo químico.
   const consequence = missing.every((s) => s.workers === 0)
     ? 'para ofrecerlo, alguien de tu equipo necesita el carnet'
-    : 'no sale en los tratamientos con producto químico';
+    : missing.some((s) => s.license_always)
+      ? 'sin él no recibes solicitudes, tampoco para tratamientos ecológicos'
+      : 'no sale en los tratamientos con producto químico';
   return {
     ...base,
     state: expired ? 'warning' : 'todo',

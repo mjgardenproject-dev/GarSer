@@ -56,3 +56,21 @@ describe('ServiceItem (fallo 7.1: el círculo mudo pasa a «Activar»)', () => {
     expect(screen.getByText(/GarSer ha pausado este servicio/)).toBeTruthy();
   });
 });
+
+describe('ServiceItem · por presupuesto', () => {
+  afterEach(cleanup);
+  const quote = { id: 's2', name: 'Servicios fitosanitarios', booking_mode: 'quote', quote_options: { requires_license: true } } as never;
+
+  it('activado y completo: recibe solicitudes, no reservas directas', () => {
+    render(<ServiceItem {...base} service={quote} isActive canActivate />);
+    expect(screen.getByText('Activado: los clientes pueden pedirte presupuesto')).toBeTruthy();
+  });
+  it('activado sin precio por hora: dice qué falta', () => {
+    render(<ServiceItem {...base} service={quote} isActive canActivate={false} />);
+    expect(screen.getByText(/pon tu precio por hora/)).toBeTruthy();
+  });
+  it('activado sin carnet: no promete solicitudes', () => {
+    render(<ServiceItem {...base} service={quote} isActive canActivate licenseMissing />);
+    expect(screen.getByText(/no te llegan solicitudes/)).toBeTruthy();
+  });
+});

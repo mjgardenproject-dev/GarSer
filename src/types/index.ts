@@ -60,6 +60,9 @@ export interface Service {
   created_at: string;
   /** false = el administrador lo ha desactivado: nadie puede reservarlo (QA-181). */
   is_active?: boolean | null;
+  /** quote = por presupuesto: el profesional ve las fotos y pone horas y precio. */
+  booking_mode?: 'instant' | 'quote';
+  quote_options?: { requires_license?: boolean; waste_removal?: boolean } | null;
 }
 
 export interface Availability {

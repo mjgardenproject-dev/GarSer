@@ -13,7 +13,7 @@ import {
   resolveCallerUserId,
   resolveServiceRoleKey,
 } from '../_shared/functionAuth.ts';
-import { isAllowedImageUrl } from '../_shared/imageSourceGuard.ts';
+import { isAllowedImageUrl, parseInlineImage } from '../_shared/imageSourceGuard.ts';
 import {
   adaptLegacyAnalysisToV2,
   validateAnalysisV2,
@@ -987,6 +987,13 @@ async function fetchImageAsBase64(url: string): Promise<string | null> {
   }
 }
 
+/** Una foto del análisis: incrustada en la petición (lo normal) o enlace a nuestro Storage. */
+async function loadImageForGemini(url: string): Promise<{ mimeType: string; data: string } | null> {
+  if (/^data:/i.test(url)) return parseInlineImage(url, MAX_IMAGE_BYTES);
+  const data = await fetchImageAsBase64(url);
+  return data ? { mimeType: 'image/jpeg', data } : null;
+}
+
 async function callGemini(messages: any[], requestedModel?: string | null) {
   const apiKey = Deno.env.get('GOOGLE_API_KEY');
   if (!apiKey) {
@@ -999,6 +1006,8 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
 
   // Build contents
   const contents: any[] = [];
+  let requestedPhotos = 0;
+  let loadedPhotos = 0;
   
   for (const msg of messages) {
     if (msg.role === 'system') continue;
@@ -1012,20 +1021,14 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
            } else if (part.type === 'image_url') {
              const url = part.image_url?.url;
              if (url) {
-               try {
-                 const base64 = await fetchImageAsBase64(url);
-                 if (base64) {
-                   parts.push({
-                     inline_data: {
-                       mime_type: 'image/jpeg',
-                       data: base64
-                     }
-                   });
-                 } else {
-                   console.warn(`[Gemini] Failed to convert image to base64: ${url}`);
-                 }
-               } catch (e) {
-                 console.error(`[Gemini] Error fetching image ${url}:`, e);
+               requestedPhotos++;
+               const image = await loadImageForGemini(url);
+               if (image) {
+                 loadedPhotos++;
+                 parts.push({ inline_data: { mime_type: image.mimeType, data: image.data } });
+               } else {
+                 // Nunca la URL entera: si es una foto incrustada, se volcaría la foto del cliente al log.
+                 console.warn(`[Gemini] Foto no utilizable: ${url.slice(0, 40)}`);
                }
              }
            }
@@ -1037,6 +1040,12 @@ async function callGemini(messages: any[], requestedModel?: string | null) {
          contents.push({ role: 'user', parts });
        }
     }
+  }
+
+  // Sin ninguna foto legible, Gemini contestaría igualmente, inventándose el jardín y su precio.
+  if (requestedPhotos > 0 && loadedPhotos === 0) {
+    console.error(`[Gemini] Ninguna de las ${requestedPhotos} fotos es utilizable: no se llama al modelo.`);
+    return { tareas: [], reasons: [STANDARD_TECHNICAL_REASONS.analysisValidationFailed] };
   }
 
   const generationConfig: any = {

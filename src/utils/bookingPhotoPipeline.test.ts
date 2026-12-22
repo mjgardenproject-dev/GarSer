@@ -46,6 +46,7 @@ vi.mock('./bookingTelemetry', () => ({
 import {
   buildBookingMediaPhotoUploadAdapter,
   buildDraftBookingPhotoUploadAdapter,
+  fileToDataUrl,
   resolveAnalysisPhotoSources,
   uploadBookingPhotoBatch,
   uploadCurrentUserDraftBookingPhotos,
@@ -279,5 +280,26 @@ describe('bookingPhotoPipeline', () => {
     );
 
     vi.stubGlobal('FileReader', realFileReader);
+  });
+
+  it('reduce la foto antes de incrustarla y, si no puede, manda la original', async () => {
+    class FakeFileReader {
+      result: string | null = null;
+      onload: null | (() => void) = null;
+      readAsDataURL(file: File) {
+        void file.text().then((text) => {
+          this.result = `data:${file.type};base64,${btoa(text)}`;
+          this.onload?.();
+        });
+      }
+    }
+    vi.stubGlobal('FileReader', FakeFileReader as unknown as typeof FileReader);
+    const original = new File(['original'], 'a.jpg', { type: 'image/jpeg' });
+    mocks.compressImage.mockResolvedValueOnce(new File(['mini'], 'a.jpg', { type: 'image/jpeg' }));
+    expect(await fileToDataUrl(original)).toBe(`data:image/jpeg;base64,${btoa('mini')}`);
+
+    mocks.compressImage.mockRejectedValueOnce(new Error('no se puede abrir'));
+    expect(await fileToDataUrl(original)).toBe(`data:image/jpeg;base64,${btoa('original')}`);
+    vi.unstubAllGlobals();
   });
 });

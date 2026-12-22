@@ -268,7 +268,13 @@ export function buildBookingPhotoSelectionErrorMessage(
   return `${uniqueMessages[0]} (+${uniqueMessages.length - 1} validacion(es) adicional(es))`;
 }
 
-export async function fileToDataUrl(file: File): Promise<string> {
+/**
+ * La foto, incrustada en texto, para mandarla al análisis. Se reduce antes: varias fotos de móvil a
+ * tamaño original pasan del máximo que Gemini admite por petición (20 MB).
+ */
+export async function fileToDataUrl(original: File): Promise<string> {
+  // Si el navegador no sabe abrirla (p. ej. HEIC en Chrome), va tal cual.
+  const file = await compressImage(original).catch(() => original);
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));

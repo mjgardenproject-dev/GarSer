@@ -14,6 +14,7 @@ const draft = (overrides: Record<string, unknown> = {}) => ({
   serviceIds: ['svc-lawn'],
   restrictedGardenerId: undefined as string | undefined,
   maintenanceVisitId: undefined as string | undefined,
+  quoteRequestId: undefined as string | undefined,
   ...overrides,
 });
 
@@ -112,6 +113,17 @@ describe('resolveProviderLinkEntry (enlace de un profesional)', () => {
     expect(
       resolveProviderLinkEntry({
         bookingData: draft({ maintenanceVisitId: 'visit-1' }),
+        currentStep: 4,
+        gardenerId: 'gardener-B',
+        offeredServiceIds: ['svc-lawn'],
+      }),
+    ).toEqual({ kind: 'fresh' });
+  });
+
+  it('un presupuesto ya respondido tampoco: es de quien lo hizo', () => {
+    expect(
+      resolveProviderLinkEntry({
+        bookingData: draft({ quoteRequestId: 'request-1' }),
         currentStep: 4,
         gardenerId: 'gardener-B',
         offeredServiceIds: ['svc-lawn'],

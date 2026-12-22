@@ -216,8 +216,8 @@ const ServiceDetailCard: React.FC<ServiceDetailCardProps> = ({
         <p className="text-sm font-semibold text-gray-800">{title}</p>
         {sourceLabel !== null && (
           <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 shrink-0">
-            {isManual ? <PenLine className="w-3 h-3" /> : <Camera className="w-3 h-3" />}
-            {sourceLabel ?? (isManual ? 'Declarado por el cliente' : 'Analizado por IA (fotos)')}
+            {isManual && !serviceInput?.fromQuote ? <PenLine className="w-3 h-3" /> : <Camera className="w-3 h-3" />}
+            {sourceLabel ?? (serviceInput?.fromQuote ? 'Presupuesto con fotos' : isManual ? 'Declarado por el cliente' : 'Analizado por IA (fotos)')}
           </span>
         )}
       </div>
@@ -263,7 +263,11 @@ const ServiceDetailCard: React.FC<ServiceDetailCardProps> = ({
         </div>
       )}
 
-      {!hasAnyDetail && (
+      {!hasAnyDetail && serviceInput?.fromQuote && (
+        <p className="mt-1 text-sm text-gray-600">{serviceInput.repeatVisit ? 'Es el mismo trabajo que la primera visita del plan.' : 'El trabajo es el de las fotos y la nota del cliente.'}</p>
+      )}
+
+      {!hasAnyDetail && !serviceInput?.fromQuote && (
         <p className="text-xs text-gray-400 mt-1">
           Sin desglose de variables disponible para esta reserva.
         </p>

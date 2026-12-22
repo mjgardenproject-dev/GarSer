@@ -544,7 +544,7 @@ const normalizeWeedingState = (value?: string): 'normal' | 'dificultad_media' | 
   return 'normal';
 };
 
-const buildDefaultQuoteMetadata = (): BookingQuoteMetadata => ({
+export const buildDefaultQuoteMetadata = (): BookingQuoteMetadata => ({
   pricingContext: {
     serviceType: 'standard',
     allowsPriceChange: true,
@@ -615,7 +615,7 @@ const inferEconomicLineKind = (desc: string): BookingQuoteEconomicLine['kind'] =
  * si algún camino se olvidara de aplicarla, el intento de pago se rechazaría (no se cobraría de menos
  * en silencio). El precio del servicio sale exactamente igual que siempre.
  */
-const buildQuoteEconomics = (
+export const buildQuoteEconomics = (
   totalPrice: number,
   breakdown: BookingQuoteLine[]
 ): BookingQuoteEconomicBreakdown => {

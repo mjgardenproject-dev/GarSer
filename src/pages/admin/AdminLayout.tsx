@@ -12,6 +12,7 @@ import {
   UserCircle,
   UserCheck,
   Percent,
+  FileText,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -72,6 +73,8 @@ const AdminLayout: React.FC = () => {
     // Quién sale a los clientes y qué le falta a cada uno (completar la cuenta profesional).
     { to: '/admin/providers', icon: UserCheck, label: 'Profesionales' },
     { to: '/admin/services', icon: Briefcase, label: 'Servicios' },
+    // Servicios por presupuesto: solicitudes, plazo y con quién está cada una.
+    { to: '/admin/quotes', icon: FileText, label: 'Presupuestos' },
     { to: '/admin/phytosanitary', icon: Leaf, label: 'Certificados Fito.', badge: pending?.licenses ?? 0 },
     // Solicitudes de alta (jardineros y empresas) pendientes de aprobar.
     { to: '/admin/users', icon: Users, label: 'Usuarios', badge: pending ? pendingApplications(pending) : 0 },

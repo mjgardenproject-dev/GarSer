@@ -13,6 +13,7 @@ import {
   restoreBookingDraftPhotoCache,
   syncBookingDraftPhotoCache,
 } from '../utils/bookingPhotoDraftCache';
+import { clearQuotePhotos } from '../utils/quotePhotoStore';
 import {
   claimBookingResumeForUser,
   clearBookingResumeStorage,
@@ -23,6 +24,15 @@ import {
 import { reportBookingEvent } from '../utils/bookingTelemetry';
 import { syncBookingPhotoContractWithLegacy } from '../utils/bookingPhotoContract';
 import { useAuth } from './AuthContext';
+
+/** Servicios por presupuesto: lo que rellena el cliente de cada uno (las fotos, en quotePhotoStore). */
+export interface QuoteServiceInput {
+  /** Identificadores en quotePhotoStore. No llamarlo `photoIds`: el guardado del borrador vacía ese campo. */
+  pictures: string[];
+  note: string;
+  wasteRemoval?: boolean;
+  phytosanitaryAck?: { legalVersion: string; legalHash: string; acceptedText: string; acceptedAt: string };
+}
 
 export interface BookingData {
   address: string;
@@ -41,6 +51,9 @@ export interface BookingData {
    * servidor (uno por servicio). Solo con varios servicios.
    */
   serviceInputs?: Record<string, Record<string, unknown>>;
+  /** Servicios por presupuesto: los datos de cada uno y el identificador de la solicitud por enviar. */
+  quoteInputs?: Record<string, QuoteServiceInput>;
+  quoteRequestDraftId?: string;
   restrictedGardenerId?: string;
   /**
    * La clave del enlace del profesional al que está ligada la reserva (garser.es/reservar/<id>?c=<clave>).
@@ -53,6 +66,8 @@ export interface BookingData {
    * presupuesto tiene el precio fijo del plan (D19): no se rehace ni se cambia de hora aquí.
    */
   maintenanceVisitId?: string;
+  /** Presupuesto ya respondido que se está reservando: precio, horas y profesional salen de él (los pone el servidor). */
+  quoteRequestId?: string;
   photos: File[];
   bookingPhotoContract?: BookingPhotoContract;
   description: string;
@@ -496,6 +511,7 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setResumeWarning(null);
     clearBookingResumeStorage({ userId: user?.id, flow: 'wizard', includeAnonFallback: true });
     void clearBookingDraftPhotoCache(user?.id);
+    void clearQuotePhotos();
   };
 
   const saveProgress = () => {

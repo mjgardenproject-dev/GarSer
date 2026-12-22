@@ -150,7 +150,7 @@ export const costaDelSolFaqs: FaqItem[] = [
   },
   {
     question: '¿Cuánto cuesta un jardinero en la Costa del Sol?',
-    answer: 'No hay una tarifa única: cada jardinero configura sus precios. Al describir tu jardín con fotos o medidas, GarSer te muestra el precio calculado con las tarifas reales de los profesionales disponibles en tu zona, antes de reservar y sin compromiso.',
+    answer: 'No hay una tarifa única: cada jardinero configura sus precios. Al describir tu jardín con fotos o medidas, GarSer te muestra el precio calculado con las tarifas reales de los profesionales disponibles en tu zona, antes de reservar y sin compromiso. En algunos trabajos el precio te lo da el propio profesional después de ver tus fotos.',
   },
   {
     question: '¿Cubrís toda la Costa del Sol?',

@@ -411,6 +411,10 @@ const GardenerBookings: React.FC = () => {
                   serviceInput={booking.service_input}
                 />
 
+                {booking.service_input?.clientNote && (
+                  <p className="mb-4 whitespace-pre-line break-words rounded-lg bg-gray-50 px-3 py-2 text-sm leading-6 text-gray-700">«{booking.service_input.clientNote}»</p>
+                )}
+
                 {booking.price_change_status === 'pending_client_acceptance' && (
                   <div className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-sm">
                     Tu solicitud de cambio de precio se ha enviado al cliente. Esperando su respuesta.

@@ -37,6 +37,7 @@ import {
 } from '../../utils/serviceValidation';
 // import { isTreePruningConfigValid } from '../../domain/treePruning';
 import { ensurePhytosanitaryPersistedConfig, normalizePhytosanitaryPricingConfig } from '../../utils/phytosanitaryConfig';
+import { isQuoteConfigReady, isQuoteMode, type QuoteConfig } from '../../shared/quoteModeCore';
 import { notifySetupChanged } from '../../utils/setupEvents';
 import { getCoordinatesFromAddress } from '../../utils/geolocation';
 import { getProviderCoordinates } from '../../shared/bookingEligibilityCore';
@@ -120,6 +121,8 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
       return localStorage.getItem('gardener_profile_expanded_service') || null;
   });
   const [savedConfigs, setSavedConfigs] = useState<Record<string, any>>({});
+  // Servicios por presupuesto: la tarifa provisional, por id de servicio (su propia columna).
+  const [savedQuoteConfigs, setSavedQuoteConfigs] = useState<Record<string, unknown>>({});
   const [dirtyServices, setDirtyServices] = useState<Record<string, boolean>>({});
   const [isRestoringScroll, setIsRestoringScroll] = useState(() => {
     // Start true only if we have a saved position
@@ -302,6 +305,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   }, [hedgeConfig, lawnConfig, palmConfig, phytosanitaryConfig, shrubConfig, treePruningConfig, weedingConfig]);
 
   const isServiceConfigValid = useCallback((service: Service, configOverride?: unknown) => {
+    if (isQuoteMode(service)) return isQuoteConfigReady(savedQuoteConfigs[service.id], service.quote_options);
     const config = getServiceConfig(service, configOverride);
 
     switch (service.name) {
@@ -322,7 +326,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
       default:
         return false;
     }
-  }, [getServiceConfig]);
+  }, [getServiceConfig, savedQuoteConfigs]);
 
   const buildServicePricePayload = useCallback((service: Service, active: boolean, overrideConfig?: unknown) => ({
     gardener_id: user?.id,
@@ -331,7 +335,8 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
     price_per_unit: 0,
     currency: 'EUR',
     active,
-    additional_config: getServiceConfig(service, overrideConfig),
+    // Por presupuesto no se toca la configuración de siempre: sigue guardada tal cual.
+    ...(isQuoteMode(service) ? {} : { additional_config: getServiceConfig(service, overrideConfig) }),
   }), [getServiceConfig, user?.id]);
 
   const syncLegacyServicesProjection = useCallback(async (nextServices: string[]) => {
@@ -384,16 +389,18 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
       
       const { data } = await supabase
         .from('gardener_service_prices')
-        .select('service_id, additional_config, active')
+        .select('service_id, additional_config, active, quote_config')
         .eq('gardener_id', user.id);
         
       if (data) {
         const newSavedConfigs: Record<string, any> = {};
         const activeServiceIds: string[] = [];
+        const newQuoteConfigs: Record<string, unknown> = {};
 
         data.forEach((row: any) => {
           const service = services.find(s => s.id === row.service_id);
           if (!service) return;
+          newQuoteConfigs[service.id] = row.quote_config;
           if (row.active === true) {
             activeServiceIds.push(service.id);
           }
@@ -420,6 +427,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
           }
         });
         setSavedConfigs(newSavedConfigs);
+        setSavedQuoteConfigs(newQuoteConfigs);
         setValue('services', activeServiceIds);
       }
     };
@@ -579,10 +587,12 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
       if (error) throw error;
 
       await syncLegacyServicesProjection(nextServices);
-      setSavedConfigs((prev) => ({
-        ...prev,
-        [service.name]: payload.additional_config,
-      }));
+      if (!isQuoteMode(service)) {
+        setSavedConfigs((prev) => ({
+          ...prev,
+          [service.name]: payload.additional_config,
+        }));
+      }
       toast.success(`Servicio "${service.name}" ${isActive ? 'desactivado' : 'activado'}`);
       notifySetupChanged();
     } catch (e) {
@@ -652,6 +662,25 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
           toast.error("Error al guardar");
           return false;
       }
+  };
+
+  const handleSaveQuoteConfig = async (serviceId: string, config: QuoteConfig): Promise<boolean> => {
+      const service = services.find(s => s.id === serviceId);
+      if (!service || !user) return false;
+      const isActive = watchedServices.includes(serviceId);
+      const { error } = await (supabase.from('gardener_service_prices') as any).upsert(
+        { ...buildServicePricePayload(service, isActive), quote_config: config },
+        { onConflict: 'gardener_id,service_id' },
+      );
+      if (error) {
+        console.error(error);
+        toast.error('No se ha podido guardar. Inténtalo de nuevo.');
+        return false;
+      }
+      setSavedQuoteConfigs(prev => ({ ...prev, [serviceId]: config }));
+      toast.success(isActive ? 'Precio guardado: ya puedes recibir solicitudes' : 'Precio guardado');
+      notifySetupChanged();
+      return true;
   };
 
   // --- Profile Info Save ---
@@ -835,6 +864,9 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                     }}
                     savedConfigs={savedConfigs}
                     licenseStatus={licenseStatus}
+                    savedQuoteConfigs={savedQuoteConfigs}
+                    onSaveQuoteConfig={handleSaveQuoteConfig}
+                    isTeam={isTeam}
                     onGoToLicense={() => handleTabChange('personal')}
                   />
                 </div>

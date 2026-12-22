@@ -108,7 +108,9 @@ export function snapshotServiceInput(bookingData: BookingData, serviceId: string
  * datos de cada uno (`items`, el primero el principal). El servicio que se esté rellenando en
  * ese momento, con lo que hay en pantalla si aún no se guardó.
  */
-export function buildServicesPayload(bookingData: BookingData): { bookingInput: Record<string, unknown>; items?: Array<{ serviceId: string; bookingInput: Record<string, unknown> }> } {
+export function buildServicesPayload(bookingData: BookingData): { bookingInput: Record<string, unknown>; items?: Array<{ serviceId: string; bookingInput: Record<string, unknown> }>; quoteRequestId?: string } {
+  // Presupuesto ya respondido: solo se dice cuál es; servicios, precio y horas los lee el servidor.
+  if (bookingData.quoteRequestId) return { bookingInput: {}, quoteRequestId: bookingData.quoteRequestId };
   const ids = bookingData.serviceIds || [];
   if (ids.length <= 1) return { bookingInput: pickSerializableBookingInput(bookingData) as Record<string, unknown> };
   const activeId = ids[Math.min(bookingData.activeServiceIndex ?? ids.length - 1, ids.length - 1)];
@@ -236,7 +238,7 @@ async function normalizeAuthorityError(error: unknown) {
 const AUTHORITY_MAX_ATTEMPTS = 3;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function invokeAuthority<T>(body: Record<string, unknown>): Promise<T> {
+export async function invokeAuthority<T>(body: Record<string, unknown>): Promise<T> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= AUTHORITY_MAX_ATTEMPTS; attempt += 1) {
     try {

@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { clearBookingResumeStorage, hasWizardResume, writeBookingResume } from '../../utils/bookingResumeStorage';
-import { fetchRebookPayload } from '../../utils/rebookService';
+import { fetchRebookPayload, rebookNotice } from '../../utils/rebookService';
 import { cancelBooking, getBookingServiceStart } from '../../utils/bookingLifecycleService';
 import { confirmBookingService } from '../../utils/bookingIncidentService';
 import { reportBookingEvent } from '../../utils/bookingTelemetry';
@@ -20,6 +20,7 @@ import ChatWindow from '../chat/ChatWindow';
 import { useConfirmDialog } from '../common/ConfirmDialog';
 import { cancellationConfirmMessage, getCancellationRefundPreview } from '../../shared/bookingAmounts';
 import { RESCHEDULE_MESSAGES, respondBookingReschedule } from '../../utils/bookingRescheduleService';
+import ClientQuoteRequests from '../quotes/ClientQuoteRequests';
 import MaintenancePlansSection from '../maintenance/MaintenancePlansSection';
 import MakePlanSheet from '../maintenance/MakePlanSheet';
 import { fetchMaintenanceCheckout, fetchMyMaintenancePlans, type MaintenancePlan } from '../../utils/maintenancePlans';
@@ -74,7 +75,9 @@ const ClientBookingLauncher = () => {
     if (!user?.id) return;
     setBusyId(booking.id);
     try {
-      const { payload, partial } = await fetchRebookPayload(booking.id);
+      const rebook = await fetchRebookPayload(booking.id);
+      const { payload } = rebook;
+      const notice = rebookNotice(rebook);
       clearBookingResumeStorage({ userId: user.id, flow: 'wizard', includeAnonFallback: true });
       writeBookingResume(
         'draft',
@@ -96,9 +99,7 @@ const ClientBookingLauncher = () => {
         },
         { userId: user.id },
       );
-      if (partial) {
-        toast('Solo hemos podido recuperar la dirección y el servicio. Revisa el resto.', { icon: 'ℹ️' });
-      }
+      if (notice) toast(notice, { icon: 'ℹ️' });
       navigate('/reservar');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo repetir la reserva.');
@@ -274,6 +275,8 @@ const ClientBookingLauncher = () => {
         </button>
         </div>
       </div>
+
+      <ClientQuoteRequests onlyOpen />
 
       <MaintenancePlansSection plans={plans} onPayVisit={(plan) => void handlePayVisit(plan)} onChanged={() => void load()} busyPlanId={payingPlanId} />
 

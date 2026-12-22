@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { isQuoteConfigReady, isQuoteMode, type QuoteModeService } from '../shared/quoteModeCore';
 import { ensurePhytosanitaryPersistedConfig, normalizePhytosanitaryPricingConfig } from './phytosanitaryConfig';
 import {
   isHedgeConfigValid,
@@ -33,6 +34,13 @@ export function isSavedServiceConfigValid(serviceName: string, rawConfig: unknow
   }
 }
 
+/** ¿Se puede activar con lo guardado? Por presupuesto cuenta la tarifa provisional; si no, la de siempre. */
+export const isSavedServiceReady = (
+  service: QuoteModeService & { name: string },
+  row?: { additional_config?: unknown; quote_config?: unknown } | null,
+): boolean =>
+  isQuoteMode(service) ? isQuoteConfigReady(row?.quote_config, service.quote_options) : isSavedServiceConfigValid(service.name, row?.additional_config);
+
 /** Estado de un servicio del profesional: el botón «Activar» tiene tres. */
 export type ServiceActivationState = 'locked' | 'ready' | 'active';
 
@@ -50,21 +58,21 @@ export interface ServiceActivationInfo {
 /** Los servicios que el profesional ya ha empezado a configurar (tienen fila de precios) y su estado. */
 export async function loadServiceActivation(providerId: string): Promise<ServiceActivationInfo[]> {
   const [{ data: rows, error: rowsError }, { data: services, error: servicesError }] = await Promise.all([
-    supabase.from('gardener_service_prices').select('service_id, active, additional_config').eq('gardener_id', providerId),
-    supabase.from('services').select('id, name'),
+    supabase.from('gardener_service_prices').select('service_id, active, additional_config, quote_config').eq('gardener_id', providerId),
+    supabase.from('services').select('id, name, booking_mode, quote_options'),
   ]);
   if (rowsError) throw rowsError;
   if (servicesError) throw servicesError;
-  const names = new Map(((services ?? []) as Array<{ id: string; name: string }>).map((s) => [s.id, s.name]));
-  return ((rows ?? []) as Array<{ service_id: string; active: boolean | null; additional_config: unknown }>)
-    .filter((row) => names.has(row.service_id))
+  const byId = new Map(((services ?? []) as Array<QuoteModeService & { id: string; name: string }>).map((s) => [s.id, s]));
+  return ((rows ?? []) as Array<{ service_id: string; active: boolean | null; additional_config: unknown; quote_config?: unknown }>)
+    .filter((row) => byId.has(row.service_id))
     .map((row) => {
-      const name = names.get(row.service_id) as string;
+      const service = byId.get(row.service_id)!;
       return {
         id: row.service_id,
-        name,
+        name: service.name,
         active: row.active === true,
-        canActivate: isSavedServiceConfigValid(name, row.additional_config),
+        canActivate: isSavedServiceReady(service, row),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));

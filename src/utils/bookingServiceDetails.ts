@@ -10,6 +10,12 @@ import { supabase } from '../lib/supabase';
 export interface BookingServiceInput {
   dataInputMode?: 'photos' | 'manual' | string;
   wasteRemoval?: boolean;
+  /** Viene de un presupuesto hecho con fotos: no hay medidas del servicio presupuestado. */
+  fromQuote?: boolean;
+  /** Solo con `fromQuote`: lo que escribió el cliente al pedirlo. */
+  clientNote?: string;
+  /** Visita de un plan nacido de un presupuesto: las fotos de la primera vez ya no están. */
+  repeatVisit?: boolean;
   lawnZones?: Array<Record<string, unknown>>;
   hedgeZones?: Array<Record<string, unknown>>;
   treeGroups?: Array<Record<string, unknown>>;

@@ -9,6 +9,11 @@ import { hasRebookBreakdown } from '../../utils/rebookService';
 
 import ProvidersPage from './ProvidersPage';
 import ConfirmationPage from './ConfirmationPage';
+import QuoteDetailsPage from './presupuesto/QuoteDetailsPage';
+import QuoteProvidersPage from './presupuesto/QuoteProvidersPage';
+import QuoteReviewPage from './presupuesto/QuoteReviewPage';
+import { useServiceModes } from '../../hooks/useServiceModes';
+import { firstIncompleteService } from '../../utils/quoteRequestService';
 import { LogOut, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { reconcileProviderLink, resolveProviderLinkEntry } from '../../utils/providerLink';
@@ -130,6 +135,31 @@ const BookingFlow: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showAbandonModal]);
 
+  // Servicios por presupuesto: con uno solo en la visita, los pasos 4 y 5 son «a quién se lo pides» y
+  // «revisa y envía», sin precio ni pago. Con todos los servicios normales, nada cambia.
+  const serviceIds = bookingData.serviceIds || [];
+  const { modes, status: modesStatus, retry: retryModes } = useServiceModes(serviceIds);
+  // Un presupuesto ya respondido va directo al pago; cualquier paso anterior es elegir día y hora, en su página.
+  const answeredQuoteId = bookingData.quoteRequestId;
+  const asksForQuote = !answeredQuoteId && modes.some((mode) => mode.quote);
+  const backToSchedule = !isLoading && !linkEntryPending && Boolean(answeredQuoteId) && currentStep < 4;
+  useEffect(() => {
+    if (backToSchedule) navigate(`/presupuestos/${answeredQuoteId}/reservar`, { replace: true });
+  }, [backToSchedule, answeredQuoteId, navigate]);
+  const incomplete = asksForQuote ? firstIncompleteService(bookingData, modes) : -1;
+  const missingData = !isLoading && currentStep >= 3 && incomplete >= 0;
+  const missingProvider = !isLoading && currentStep === 4 && asksForQuote && !bookingData.providerId;
+  // Un borrador antiguo o con datos a medias vuelve al paso donde falta algo.
+  useEffect(() => {
+    if (missingData) {
+      setBookingData({ activeServiceIndex: incomplete });
+      setCurrentStep(2);
+    } else if (missingProvider) {
+      setCurrentStep(3);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingData, missingProvider, incomplete]);
+
   const handleAbandon = () => {
     resetBooking(); // Borra datos y localStorage
     setShowAbandonModal(false);
@@ -137,7 +167,22 @@ const BookingFlow: React.FC = () => {
   };
 
   const renderCurrentStep = () => {
-    if (isLoading || linkEntryPending) {
+    const needsModes = currentStep >= 2 && serviceIds.length > 0;
+    if (needsModes && modesStatus === 'error') {
+      return (
+        <div role="alert" className="mx-auto max-w-sm px-4 pt-24 text-center">
+          <p className="text-gray-800">No hemos podido cargar tu reserva. Comprueba la conexión.</p>
+          <button
+            type="button"
+            onClick={retryModes}
+            className="mt-4 min-h-[44px] rounded-xl bg-emerald-700 px-5 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+          >
+            Reintentar
+          </button>
+        </div>
+      );
+    }
+    if (isLoading || linkEntryPending || (needsModes && modesStatus === 'loading') || missingData || missingProvider || backToSchedule) {
       return (
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" aria-hidden="true"></div>
@@ -151,7 +196,9 @@ const BookingFlow: React.FC = () => {
         return <AddressPage />;
       case 1:
         return <ServicesPage />;
-      case 2:
+      case 2: {
+        const active = modes[Math.min(bookingData.activeServiceIndex ?? 0, modes.length - 1)];
+        if (active?.quote) return <QuoteDetailsPage key={active.id} service={active} />;
         // Al repetir un servicio, primero el resumen. No es un paso nuevo del funnel: es la
         // misma parada, con una pantalla de confirmación delante que se retira sola.
         return (bookingData as { rebookReviewPending?: boolean }).rebookReviewPending &&
@@ -159,10 +206,11 @@ const BookingFlow: React.FC = () => {
           ? <RebookSummaryPage />
           // F8: una pantalla por servicio (con varios, se monta de nuevo al pasar al siguiente).
           : <DetailsPage key={bookingData.serviceIds?.[bookingData.activeServiceIndex ?? 0] || 'details'} />;
+      }
       case 3:
-        return <ProvidersPage />;
+        return asksForQuote ? <QuoteProvidersPage modes={modes} /> : <ProvidersPage />;
       case 4:
-        return <ConfirmationPage />;
+        return asksForQuote ? <QuoteReviewPage modes={modes} /> : <ConfirmationPage />;
       default:
         return <AddressPage />;
     }

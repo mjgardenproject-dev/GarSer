@@ -2,6 +2,7 @@ import {
   buildAuthoritativeBookingQuote,
   buildAuthoritativeMultiServiceQuote,
   type BookingEligibilityFailureCode,
+  type BookingMultiServiceQuoteResult,
   type BookingQuoteResult,
   type BookingQuoteSlotSelection,
   type SerializableBookingData,
@@ -450,11 +451,21 @@ export function evaluateOperationalEligibility(params: {
     bookingInput: SerializableBookingData;
     providerConfig: Record<string, unknown> | null;
   }>;
+  /**
+   * Servicios por presupuesto: el precio y las horas ya los puso el profesional (o, al buscar a quién
+   * pedírselo, unas horas de tanteo). No se pasa por el motor ni se exige su tarifa automática; hueco,
+   * tope de horas y carnet se comprueban igual.
+   */
+  fixedQuote?: BookingMultiServiceQuoteResult;
+  /** La cobertura ya se comprobó al pedir el presupuesto: no se vuelve a exigir al reservarlo. */
+  coverageVerified?: boolean;
+  /** El trabajo exige carnet aunque sus datos no lo digan (fitosanitarios por presupuesto: siempre). */
+  requiresLicense?: boolean;
   requestedDate: string;
   windowEndDate: string;
   restrictToRequestedDate?: boolean;
 }): OperationalEligibilityResult {
-  if (!params.providerConfig || (params.extraServices || []).some((extra) => !extra.providerConfig)) {
+  if (!params.fixedQuote && (!params.providerConfig || (params.extraServices || []).some((extra) => !extra.providerConfig))) {
     return {
       eligible: false,
       exclusion: buildProviderExclusion(
@@ -476,7 +487,7 @@ export function evaluateOperationalEligibility(params: {
 
   const clientCoordinates = getClientCoordinates(params.bookingInput);
   const providerCoordinates = getProviderCoordinates(params.profile);
-  if (!clientCoordinates || !providerCoordinates) {
+  if (!params.coverageVerified && (!clientCoordinates || !providerCoordinates)) {
     return {
       eligible: false,
       exclusion: buildProviderExclusion(
@@ -487,7 +498,7 @@ export function evaluateOperationalEligibility(params: {
   }
 
   const maxDistance = Number(params.profile.max_distance || 0);
-  if (maxDistance > 0) {
+  if (!params.coverageVerified && clientCoordinates && providerCoordinates && maxDistance > 0) {
     const distanceKm = calculateDistanceKm(providerCoordinates, clientCoordinates);
     if (distanceKm > maxDistance) {
       return {
@@ -505,7 +516,7 @@ export function evaluateOperationalEligibility(params: {
   // existía como texto en ProvidersPage (nunca filtraba la lista de verdad).
   if (
     !params.licenseCheckedPerWorker
-    && [params.bookingInput, ...(params.extraServices || []).map((extra) => extra.bookingInput)].some(bookingRequiresPhytosanitaryLicense)
+    && (params.requiresLicense || [params.bookingInput, ...(params.extraServices || []).map((extra) => extra.bookingInput)].some(bookingRequiresPhytosanitaryLicense))
     && !isPhytosanitaryLicenseActive(params.profile)
   ) {
     return {
@@ -518,7 +529,7 @@ export function evaluateOperationalEligibility(params: {
   }
 
   // F8: varios servicios → cada uno con el motor de siempre y su tarifa, y se suman.
-  const quote = params.extraServices && params.extraServices.length > 0
+  const quote = params.fixedQuote ? params.fixedQuote : params.extraServices && params.extraServices.length > 0
     ? buildAuthoritativeMultiServiceQuote([
       {
         serviceId: params.mainService?.serviceId || '',

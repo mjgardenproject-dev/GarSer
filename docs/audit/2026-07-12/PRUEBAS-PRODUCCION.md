@@ -2206,6 +2206,34 @@ valida con el mapa al continuar, como ya hacía). QA-243: el texto «Slot listo 
 
 ---
 
+## Sección 57 — Las fotos del cliente llegan al profesional (2026-12-22)
+
+Qué se arregló: el cliente subía fotos de su jardín para calcular el precio y el profesional **no las veía nunca**. La web solo se
+las enviaba a la IA: no las guardaba en ningún sitio y nada las unía a la reserva. Ahora la web las guarda justo antes de pagar y el
+servidor las une a la reserva al crearse, también si el cliente cierra la web nada más pagar, si la reserva es de 0 € o si lleva
+varios servicios. Si algo falla en ese momento, el reloj lo repite en su siguiente pasada. Afecta a césped, setos, árboles y
+palmeras (el desbroce se rellena a mano, sin fotos). Fitosanitarios y arbustos quedan fuera: tendrán su propio paso de fotos.
+
+Requisitos previos, en este orden: migración **`20261222110000_booking_photos_reach_provider.sql`**, funciones **`booking-payment`**,
+**`booking-payment-webhook`** y **`booking-lifecycle-tick`** desplegadas, y después la web (al fusionar la PR).
+
+| # | Qué haces | Debe pasar |
+|---|---|---|
+| 57.1 | Como cliente, reserva un césped con 2 fotos y llega al resumen | Una línea «Fotos: 2 fotos, que verá el profesional» |
+| 57.2 | Paga y entra como ese profesional → Panel → Solicitudes | La solicitud trae «Fotos de la reserva» con tus 2 fotos; al tocarlas se ven bien |
+| 57.3 | Reserva con dos servicios (césped y setos), con fotos en los dos | Llegan las fotos de los dos servicios |
+| 57.4 | Paga y cierra la web en cuanto el banco confirme, sin esperar a la pantalla final | El profesional ve las fotos igual |
+| 57.5 | Reserva por el enlace de un profesional, sin gastos de gestión, con 1 foto | La foto llega |
+| 57.6 | Sin haber entrado: elige fotos, llega al resumen, entra con tu cuenta y paga | Las fotos llegan |
+| 57.7 | Reserva escribiendo los datos a mano, sin fotos | No sale la línea «Fotos» y la reserva se crea como siempre |
+
+> 57.2 y 57.4 son bloqueantes. En local: `scripts/qa/verify-booking-photos.mjs` (10 comprobaciones, incluidos los permisos, el
+> respaldo del reloj, el borrado a los 14 días de completar y la baja de cuenta).
+>
+> Las reservas hechas antes de este cambio seguirán sin fotos: nunca se guardaron y no se pueden recuperar.
+
+---
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.
@@ -2245,6 +2273,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 36 verde — cuestionario de activación (36.1, 36.3 y 36.6 son bloqueantes: un profesional nuevo tiene que poder activarse solo y cobrar lo que configuró) |
 | [ ] | Sección 13 completa — tus tareas manuales |
 | [ ] | Sección 14 vuelta 1 completa, y vuelta 2 correcta |
+| [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**
 

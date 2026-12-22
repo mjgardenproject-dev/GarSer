@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { releaseOrphanAuthorization } from '../_shared/orphanPaymentRelease.ts';
+import { attachBookingPhotos } from '../_shared/bookingPhotoAttach.ts';
 import {
   bookingRequiresPhytosanitaryLicense,
   buildProviderWorkerIndex,
@@ -782,6 +783,15 @@ async function revalidateQuoteBeforePayment(
   };
 }
 
+/** Las fotos del cliente pasan a la reserva recién creada. Nunca hace fallar el pago. */
+async function attachPhotos(admin: ReturnType<typeof createClient>, bookingId: string, source: string) {
+  await attachBookingPhotos(admin, {
+    bookingId,
+    source,
+    log: (level, event, context) => persistServerTelemetry(admin, { level, event, context }),
+  });
+}
+
 /**
  * Lanzamiento (2026-10): crea la reserva de un intento de 0 € (sin gastos de gestión) SIN pasar por
  * Stripe. Usa la misma función que el webhook (`confirm_booking_payment_attempt`): mismas
@@ -809,6 +819,7 @@ async function confirmAttemptWithoutPayment(
   const summary = data as AttemptSummary;
 
   if (summary?.status === 'booking_created' && summary.bookingId) {
+    await attachPhotos(admin, summary.bookingId, 'booking-payment:no_payment');
     try {
       // Cabecera explícita: ver el comentario T11 en `cancel_booking` más abajo.
       const { error: emailError } = await admin.functions.invoke('booking-confirmation-email', {
@@ -1191,6 +1202,7 @@ async function syncAttemptWithStripePaymentIntent(
         publishableKey: stripePublishableKey || undefined,
       };
     }
+    if (confirmed.bookingId) await attachPhotos(admin, confirmed.bookingId, source);
     return {
       attempt: confirmed,
       publishableKey: stripePublishableKey || undefined,

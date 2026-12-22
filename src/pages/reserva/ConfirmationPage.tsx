@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ArrowRight,
+  Camera,
   Home,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -33,6 +34,7 @@ import GoogleSignInButton from '../../components/auth/GoogleSignInButton';
 import { LegalConsentNote, OrWithEmail } from '../../components/auth/SocialAuthBits';
 import { welcomeMessage } from '../../lib/oauthAccount';
 import { getGoogleClientId } from '../../utils/googleIdentity';
+import { clearPhotoStash, countStashedPhotos, uploadQuotePhotos } from '../../utils/bookingPhotoStash';
 import { createAuthoritativeQuote, isBookingAuthorityError } from '../../utils/bookingAuthorityService';
 import {
   getBookingPaymentAttemptStatus,
@@ -62,6 +64,7 @@ import {
 import { describeJobShape } from '../../utils/jobShape';
 
 const POLL_INTERVAL_MS = 1500;
+const PHOTO_UPLOAD_MAX_WAIT_MS = 20_000;
 const POLL_MAX_ATTEMPTS = 8;
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -120,6 +123,8 @@ const ConfirmationPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { bookingData, resetBooking, setCurrentStep, setBookingData } = useBooking();
+  // La visita de un plan de mantenimiento no pasa por la pantalla de fotos.
+  const photoCount = bookingData.maintenanceVisitId ? 0 : countStashedPhotos(bookingData.photoStash, bookingData.serviceIds);
   const [serviceNames, setServiceNames] = useState<string[]>([]);
   const [gardenerName, setGardenerName] = useState<string>('');
   const { user } = useAuth();
@@ -314,6 +319,7 @@ const ConfirmationPage: React.FC = () => {
 
     bookingCreatedHandledRef.current = dedupeKey;
     clearBookingResumeStorage({ userId: user?.id, includeAnonFallback: true, includeLegacy: true });
+    clearPhotoStash(bookingData.photoStash);
     toast.success(feeWaivedRef.current ? 'Reserva enviada al profesional' : 'Solicitud enviada. Los gastos de gestión quedan retenidos hasta que el profesional acepte.');
   };
 
@@ -582,6 +588,25 @@ const ConfirmationPage: React.FC = () => {
     };
   };
 
+  // Antes de preparar el pago: sin gastos de gestión la reserva se crea en ese mismo momento, y con
+  // pago el cliente puede cerrar la web nada más pagar. Una foto que no sube no impide reservar.
+  const sendPhotosToQuote = async (userId: string, quoteId: string) => {
+    if (!quoteId || photoCount === 0) return;
+    // Con mala cobertura no se espera más: lo que llegue después lo recoge el servidor.
+    const outcome = await Promise.race([
+      uploadQuotePhotos({ userId, quoteId, serviceIds: bookingData.serviceIds, stash: bookingData.photoStash }),
+      sleep(PHOTO_UPLOAD_MAX_WAIT_MS).then(() => null),
+    ]);
+    if (outcome && outcome.failed > 0) {
+      toast(
+        outcome.failed === outcome.total
+          ? 'No hemos podido enviar tus fotos al profesional. Puedes seguir con la reserva y mandárselas por el chat.'
+          : `No hemos podido enviar ${outcome.failed} de tus ${outcome.total} fotos. Puedes seguir y mandárselas al profesional por el chat.`,
+        { icon: 'ℹ️', duration: 7000 },
+      );
+    }
+  };
+
   const handlePreparePayment = async (options?: { attemptId?: string }) => {
     if (
       paymentActionLockRef.current ||
@@ -624,6 +649,8 @@ const ConfirmationPage: React.FC = () => {
       if (shownFeeWaived && !signedFeeWaived) {
         toast('Esta reserva lleva gastos de gestión. Revisa el importe antes de pagar.');
       }
+
+      await sendPhotosToQuote(user.id, authoritativeQuote.quoteId || currentQuoteId);
 
       const payment = await prepareBookingPayment({
         quoteId: options?.attemptId ? undefined : authoritativeQuote.quoteId || '',
@@ -880,6 +907,7 @@ const ConfirmationPage: React.FC = () => {
       estimatedHours: bookingData.estimatedHours,
       totalPrice: bookingData.totalPrice,
       palmSpecies: bookingData.palmSpecies,
+      photoStash: bookingData.photoStash,
       uploadedPhotoUrls: bookingData.uploadedPhotoUrls,
       bookingPhotoContract: bookingData.bookingPhotoContract,
       priceBreakdown: bookingData.priceBreakdown,
@@ -1935,6 +1963,18 @@ const ConfirmationPage: React.FC = () => {
               <p className="text-sm text-gray-600">{displayServices}</p>
             </div>
           </div>
+
+          {photoCount > 0 && (
+            <div className="flex items-start space-x-3 mb-3">
+              <Camera aria-hidden="true" className="w-5 h-5 text-gray-400 mt-0.5" />
+              <div>
+                <p className="font-medium text-gray-900">Fotos</p>
+                <p className="text-sm text-gray-600">
+                  {photoCount === 1 ? '1 foto, que verá el profesional' : `${photoCount} fotos, que verá el profesional`}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Date & Time */}
           <div className="flex items-start space-x-3 mb-3">

@@ -8,6 +8,7 @@ import type {
 import type { BookingAuthoritativeQuoteSnapshot } from '../shared/bookingAuthoritativeSnapshot';
 import { normalizeAuthoritativeQuoteState } from '../shared/bookingAuthoritativeSnapshot';
 import type { BookingPhotoContract } from '../utils/bookingPhotoContract';
+import type { BookingPhotoStash } from '../utils/bookingPhotoStash';
 import {
   clearBookingDraftPhotoCache,
   restoreBookingDraftPhotoCache,
@@ -54,6 +55,8 @@ export interface BookingData {
    */
   maintenanceVisitId?: string;
   photos: File[];
+  /** Las fotos elegidas para cada servicio, que se envían al profesional al pagar (bookingPhotoStash). */
+  photoStash?: BookingPhotoStash;
   bookingPhotoContract?: BookingPhotoContract;
   description: string;
   preferredDate: string;

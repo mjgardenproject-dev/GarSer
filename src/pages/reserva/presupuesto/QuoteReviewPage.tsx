@@ -6,6 +6,7 @@ import { useBooking } from '../../../contexts/BookingContext';
 import type { ServiceMode } from '../../../hooks/useServiceModes';
 import { describeQuoteProviders } from '../../../components/quotes/QuoteProviderList';
 import { isBookingAuthorityError } from '../../../utils/bookingAuthorityService';
+import { clearPhotoStash } from '../../../utils/bookingPhotoStash';
 import { readQuoteInput, sendQuoteRequest } from '../../../utils/quoteRequestService';
 import QuoteAuthCard from './QuoteAuthCard';
 import QuoteStepLayout, { QuotePrimaryButton } from './QuoteStepLayout';
@@ -36,6 +37,7 @@ const QuoteReviewPage: React.FC<{ modes: ServiceMode[] }> = ({ modes }) => {
     try {
       const created = await sendQuoteRequest({ data: bookingData, modes, providerId, requestId, userId: user.id });
       navigate(`/presupuestos/${created.requestId}`, { replace: true, state: { justSent: true } });
+      clearPhotoStash(bookingData.photoStash);
       resetBooking();
     } catch (failure) {
       if (isBookingAuthorityError(failure) && failure.code === 'photos_required') setCurrentStep(2);

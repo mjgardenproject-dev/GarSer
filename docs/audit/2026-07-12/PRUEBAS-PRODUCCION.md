@@ -2206,6 +2206,37 @@ valida con el mapa al continuar, como ya hacía). QA-243: el texto «Slot listo 
 
 ---
 
+## Sección 57 — Las fotos del cliente llegan al profesional (2026-12-22)
+
+Qué se arregló: el cliente subía fotos de su jardín para calcular el precio y el profesional **no las veía nunca**. La web solo se
+las enviaba a la IA: no las guardaba en ningún sitio y nada las unía a la reserva. Ahora la web las guarda justo antes de pagar y el
+servidor las une a la reserva al crearse, también si el cliente cierra la web nada más pagar, si la reserva es de 0 € o si lleva
+varios servicios. Si algo falla en ese momento, el reloj lo repite en su siguiente pasada. Afecta a césped, setos, árboles y
+palmeras (el desbroce se rellena a mano, sin fotos), y a fitosanitarios y arbustos mientras no vayan por presupuesto (sección 58). En
+una solicitud de presupuesto combinada, las fotos de los demás servicios van con la solicitud.
+
+Orden: fusionar la PR; con `main` actualizado, migración **`20261222110000_booking_photos_reach_provider.sql`** (con `--include-all`,
+porque lleva fecha anterior a las ya aplicadas) y funciones **`booking-authority`**, **`booking-payment`**, **`booking-payment-webhook`**
+y **`booking-lifecycle-tick`**. Entre la fusión y el despliegue no se rompe nada: las fotos esperan guardadas y el reloj las une después.
+
+| # | Qué haces | Debe pasar |
+|---|---|---|
+| 57.1 | Como cliente, reserva un césped con 2 fotos y llega al resumen | Una línea «Fotos: 2 fotos, que verá el profesional» |
+| 57.2 | Paga y entra como ese profesional → Panel → Solicitudes | La solicitud trae «Fotos de la reserva» con tus 2 fotos; al tocarlas se ven bien |
+| 57.3 | Reserva con dos servicios (césped y setos), con fotos en los dos | Llegan las fotos de los dos servicios |
+| 57.4 | Paga y cierra la web en cuanto el banco confirme, sin esperar a la pantalla final | El profesional ve las fotos igual |
+| 57.5 | Reserva por el enlace de un profesional, sin gastos de gestión, con 1 foto | La foto llega |
+| 57.6 | Sin haber entrado: elige fotos, llega al resumen, entra con tu cuenta y paga | Las fotos llegan |
+| 57.7 | Reserva escribiendo los datos a mano, sin fotos | No sale la línea «Fotos» y la reserva se crea como siempre |
+| 57.8 | Con arbustos por presupuesto: pide césped (con 2 fotos) + arbustos (con 3) | El profesional ve en la solicitud las fotos de los dos servicios, y las 5 en la reserva |
+
+> 57.2 y 57.4 son bloqueantes. En local: `scripts/qa/verify-booking-photos.mjs` (10 comprobaciones, incluidos los permisos, el
+> respaldo del reloj, el borrado a los 14 días de completar y la baja de cuenta).
+>
+> Las reservas hechas antes de este cambio seguirán sin fotos: nunca se guardaron y no se pueden recuperar.
+
+---
+
 ## Sección 58 — Fitosanitarios y arbustos por presupuesto (2026-12-22)
 
 Qué cambia: «Servicios fitosanitarios» y «Poda de plantas y arbustos» pueden ir **por presupuesto**: el cliente manda fotos a un
@@ -2291,6 +2322,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 58 verde — servicios por presupuesto (58.7, 58.8, 58.10 y 58.16 son bloqueantes: es dinero, carnet y datos personales) |
 | [ ] | Sección 13 completa — tus tareas manuales |
 | [ ] | Sección 14 vuelta 1 completa, y vuelta 2 correcta |
+| [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**
 

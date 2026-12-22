@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { validateBookingStripeMetadataIntegrity } from '../../../src/shared/bookingPaymentCore.ts';
 import { releaseOrphanAuthorization } from '../_shared/orphanPaymentRelease.ts';
+import { attachBookingPhotos } from '../_shared/bookingPhotoAttach.ts';
 import { captureConfirmedQuoteBooking } from '../_shared/quoteBookingCapture.ts';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
@@ -662,6 +663,12 @@ async function processStripeEvent(
     if (summaryStatus === 'booking_created') {
       const confirmedBookingId = asString(asRecord(data).bookingId);
       if (confirmedBookingId) {
+        // Antes del email: cuando el profesional abra la solicitud, las fotos ya están. No lanza.
+        await attachBookingPhotos(admin, {
+          bookingId: confirmedBookingId,
+          source: `booking-payment-webhook:${eventType}`,
+          log: (level, event, context) => persistServerTelemetry(admin, { level, event, context }),
+        });
         try {
           // OJO: functions.invoke NO lanza en errores HTTP (401/500): devuelve { error }.
           // Sin comprobarlo, un rechazo del gateway o de la funcion de email pasaba

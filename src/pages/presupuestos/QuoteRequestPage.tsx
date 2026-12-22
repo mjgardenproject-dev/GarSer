@@ -147,7 +147,7 @@ const QuoteRequestPage: React.FC = () => {
             )}
             {several && !(item.mode === 'instant' && item.details) && <p className="text-sm font-semibold text-gray-800">{item.serviceName}</p>}
             {item.mode === 'quote' && item.wasteRemoval && <p className="text-sm text-gray-600">Con retirada de restos</p>}
-            {item.mode === 'quote' && <div className="mt-1"><PhotoGallery urls={photos.filter((photo) => photo.serviceId === item.serviceId).map((photo) => photo.url)} /></div>}
+            <div className="mt-1"><PhotoGallery urls={photos.filter((photo) => photo.serviceId === item.serviceId).map((photo) => photo.url)} /></div>
           </li>
         ))}
       </ul>

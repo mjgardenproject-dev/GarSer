@@ -102,6 +102,9 @@ export interface QuoteRequestPayload {
   message?: string;
 }
 
+/** Tope por servicio con precio al momento dentro de una solicitud combinada. */
+const MAX_INSTANT_PHOTOS = 20;
+
 interface ServiceInfo { id: string; name: string; is_active: boolean | null; booking_mode: BookingMode; quote_options: QuoteOptions | null }
 interface RequestItem {
   service: ServiceInfo;
@@ -315,9 +318,9 @@ async function placePhotos(admin: Admin, params: { clientId: string; requestId: 
   const draftPattern = new RegExp(`^drafts/${params.clientId}/requests/[A-Za-z0-9._-]+$`);
   const work: Array<Promise<void>> = [];
   for (const item of params.items) {
-    if (item.mode !== 'quote') continue;
-    const paths = Array.from(new Set(item.photoPaths));
-    if (paths.length < QUOTE_PHOTOS_MIN || paths.length > QUOTE_PHOTOS_MAX) {
+    // En los servicios con precio al momento las fotos son opcionales: ayudan al profesional, no deciden nada.
+    const paths = Array.from(new Set(item.photoPaths)).slice(0, item.mode === 'quote' ? undefined : MAX_INSTANT_PHOTOS);
+    if (item.mode === 'quote' && (paths.length < QUOTE_PHOTOS_MIN || paths.length > QUOTE_PHOTOS_MAX)) {
       throw new QuoteRequestError(422, 'photos_required', `Sube entre ${QUOTE_PHOTOS_MIN} y ${QUOTE_PHOTOS_MAX} fotos para «${item.service.name}».`);
     }
     for (const path of paths) {

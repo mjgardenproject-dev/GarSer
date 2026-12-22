@@ -345,6 +345,7 @@ function isValidBookingDataPayload(value: unknown): value is Record<string, unkn
     ['servicesData', (input) => input == null || isPlainObject(input)],
     ['activeServiceIndex', (input) => input == null || (isFiniteNumber(input) && Number(input) >= 0)],
     ['serviceInputs', (input) => input == null || isPlainObject(input)],
+    ['photoStash', (input) => input == null || isPlainObject(input)],
     ['bookingPhotoContract', (input) => input == null || isValidBookingPhotoContract(input)],
   ];
 

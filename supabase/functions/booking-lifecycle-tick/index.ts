@@ -20,6 +20,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isInternalServiceCaller, resolveServiceRoleKey } from '../_shared/functionAuth.ts';
 import { cleanupBookingMedia } from '../_shared/bookingMediaCleanup.ts';
+import { attachBookingPhotos } from '../_shared/bookingPhotoAttach.ts';
+import { BOOKING_PHOTOS_BUCKET } from '../../../src/shared/bookingPhotoDrafts.ts';
 import { retryPendingAccountStorageCleanup } from '../_shared/accountClosure.ts';
 import { releaseOrphanAuthorization } from '../_shared/orphanPaymentRelease.ts';
 
@@ -410,6 +412,46 @@ async function releaseOrphanAuthorizations(admin: any, stripeSecret: string | un
 }
 
 /**
+ * Fotos de las reservas: respaldo de lo que booking-payment y el webhook hacen al crear la reserva, y
+ * borrado de las que ya no sirven. Qué toca lo decide list_booking_photo_tasks(); aquí se ejecuta.
+ */
+// deno-lint-ignore no-explicit-any
+async function processBookingPhotos(admin: any) {
+  const { data, error } = await admin.rpc('list_booking_photo_tasks', { p_limit: BATCH_LIMIT });
+  if (error) throw new Error(`list_booking_photo_tasks: ${error.message}`);
+  const tasks = (data || []) as Array<{ task: string; booking_id: string | null; storage_path: string | null }>;
+
+  let attached = 0;
+  let cleaned = 0;
+  let failed = 0;
+  for (const { task, booking_id: bookingId } of tasks) {
+    if (task === 'attach' && bookingId) {
+      const outcome = await attachBookingPhotos(admin, {
+        bookingId,
+        source: 'booking-lifecycle-tick',
+        log: (level, event, context) => logEvent(admin, level, event, context),
+      });
+      if (outcome.status === 'attached') attached += 1;
+      if (outcome.status === 'failed') failed += 1;
+    } else if (task === 'cleanup' && bookingId) {
+      const outcome = await cleanupBookingMedia(admin, bookingId);
+      if (outcome.status === 'completed') cleaned += 1;
+      if (outcome.status === 'failed') {
+        failed += 1;
+        await logEvent(admin, 'warn', 'booking.media_cleanup_failed', { bookingId, ...outcome });
+      }
+    }
+  }
+
+  const drafts = tasks.filter((t) => t.task === 'discard' && t.storage_path).map((t) => String(t.storage_path));
+  if (drafts.length > 0) {
+    const { error: removeError } = await admin.storage.from(BOOKING_PHOTOS_BUCKET).remove(drafts);
+    if (removeError) throw new Error(`borradores de fotos: ${removeError.message}`);
+  }
+  return { attached, cleaned, discardedDrafts: drafts.length, failed };
+}
+
+/**
  * Servicios por presupuesto (2026-12-22) — recordatorios y cierres de las solicitudes. Los decide y
  * apunta el SQL (`process_due_quote_requests`), con sus avisos en la cola; aquí solo se borran las fotos
  * que ya no sirven: las de solicitudes cerradas sin reserva hace 30 días y las que se subieron y no se
@@ -469,6 +511,7 @@ Deno.serve(async (req) => {
     ['orphanAuthorizations', (a: unknown) => releaseOrphanAuthorizations(a, stripeSecret)],
     ['phytosanitaryLicenses', (a: unknown) => expirePhytosanitaryLicenses(a)],
     ['maintenanceNotifications', (a: unknown) => sendMaintenanceNotifications(a, supabaseUrl, serviceKey)],
+    ['bookingPhotos', (a: unknown) => processBookingPhotos(a)],
     ['quoteRequests', (a: unknown) => processQuoteRequests(a)],
     // PH-04: ficheros de cuentas dadas de baja que no se pudieron borrar al momento.
     ['accountStorageCleanup', (a: unknown) => retryPendingAccountStorageCleanup(a)],

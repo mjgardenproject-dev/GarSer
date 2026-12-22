@@ -40,7 +40,7 @@ const PrivacyPage: React.FC = () => {
       </Section>
 
       <Section id="destinatarios" title="3. Con quién los compartimos">
-        <p><strong>El profesional que hace tu servicio</strong> recibe lo necesario para hacerlo: tu nombre, la dirección, lo que has reservado, tus fotos y tus mensajes. Si le pides presupuesto, antes de reservar solo ve tu nombre de pila, la zona, las fotos y la nota que escribas; la dirección y el teléfono, cuando la reserva está confirmada. Si eres profesional, tus clientes ven tu perfil público (nombre, foto, valoraciones y servicios).</p>
+        <p><strong>El profesional que hace tu servicio</strong> recibe lo necesario para hacerlo: tu nombre, la dirección, lo que has reservado, las fotos que has añadido y tus mensajes. Si le pides presupuesto, antes de reservar solo ve tu nombre de pila, la zona, las fotos y la nota que escribas; la dirección y el teléfono, cuando la reserva está confirmada. Si eres profesional, tus clientes ven tu perfil público (nombre, foto, valoraciones y servicios).</p>
         <p><strong>Proveedores que nos prestan servicios</strong>, con contrato y solo para eso:</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>Supabase: base de datos, inicio de sesión y almacenamiento de archivos.</li>

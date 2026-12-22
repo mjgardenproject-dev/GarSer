@@ -6,6 +6,7 @@ import type { BookingQuoteServiceItem } from '../shared/bookingQuoteCore';
 import { QUOTE_PHOTOS_MIN } from '../shared/quoteModeCore';
 import { buildBookingOriginPayload, invokeAuthority, snapshotServiceInput } from './bookingAuthorityService';
 import { DEFAULT_BOOKING_PHOTOS_BUCKET } from './bookingPhotoPipeline';
+import { uploadStashToRequest } from './bookingPhotoStash';
 import { readQuotePhoto } from './quotePhotoStore';
 import type { BookingServiceInput } from './bookingServiceDetails';
 
@@ -147,9 +148,10 @@ export async function sendQuoteRequest(params: {
   userId: string;
 }): Promise<{ requestId: string }> {
   const { data, modes, providerId, requestId, userId } = params;
+  const isQuote = new Set(modes.filter((mode) => mode.quote).map((mode) => mode.id));
   const items = await Promise.all(buildItems(data, modes).map(async (item) => ({
     ...item,
-    photoPaths: await Promise.all((readQuoteInput(data, item.serviceId)?.pictures || []).map((id) => uploadDraftPhoto(userId, id))),
+    photoPaths: !isQuote.has(item.serviceId) ? await uploadStashToRequest(userId, data.photoStash?.[item.serviceId]) : await Promise.all((readQuoteInput(data, item.serviceId)?.pictures || []).map((id) => uploadDraftPhoto(userId, id))),
   })));
   return invokeAuthority({
     action: 'quote_request_create',

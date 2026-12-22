@@ -113,6 +113,7 @@ import { isManualBookingInputEnabled } from '../../utils/manualEntryFeatureFlag'
 import { reportBookingEvent } from '../../utils/bookingTelemetry';
 import { useAuth } from '../../contexts/AuthContext';
 import { snapshotServiceInput } from '../../utils/bookingAuthorityService';
+import { collectServicePhotoFiles, stashServicePhotos } from '../../utils/bookingPhotoStash';
 // import { TreeBookingGroup } from '../../domain/treePruning';
 
 type PhytosanitaryAffectedType = 'Césped' | 'Árboles' | 'Setos' | 'Plantas bajas' | 'Palmeras';
@@ -756,6 +757,17 @@ const DetailsPage: React.FC = () => {
     } else {
       window.scrollTo({ top: 0 });
     }
+  };
+
+  /** Aparta las fotos de este servicio para enviárselas al profesional; sin fotos, quita las de antes. */
+  const keepServicePhotos = (files: File[]) => {
+    if (!activeServiceId) return;
+    const ref = stashServicePhotos(files);
+    setBookingData((prev) => {
+      const { [activeServiceId]: _previous, ...others } = prev.photoStash || {};
+      void _previous;
+      return { photoStash: ref ? { ...others, [activeServiceId]: ref } : others };
+    });
   };
 
   const goBackFromDetails = () => {
@@ -1806,6 +1818,7 @@ const DetailsPage: React.FC = () => {
         description: descriptionRef.current,
       };
       commitDetailsPatch(fullPatch, { saveAfterCommit: true });
+      keepServicePhotos([]);
       if (activeServiceId) {
         // El borrador se CONSERVA (antes se ponía a null). Al volver desde la pantalla de
         // jardineros, el asistente reaparecía vacío en la primera pregunta y la página se
@@ -1909,6 +1922,10 @@ const DetailsPage: React.FC = () => {
     }
     // Filter out strings from photos to match File[] type for bookingData
     const filePhotos = photos.filter((p): p is File => p instanceof File);
+    keepServicePhotos(collectServicePhotoFiles(
+      filePhotos, bookingData.lawnZones, bookingData.hedgeZones, bookingData.treeGroups, bookingData.palmGroups,
+      bookingData.shrubGroups, bookingData.phytosanitaryZones,
+    ));
     setBookingData({
       photos: filePhotos,
       description: descriptionRef.current,

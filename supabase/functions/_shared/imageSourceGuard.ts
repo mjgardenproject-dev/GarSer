@@ -41,3 +41,25 @@ export function isAllowedImageUrl(rawUrl: string, supabaseUrl: string | undefine
   // podría hablar con /rest o /auth desde dentro de la red del proyecto.
   return url.pathname.startsWith('/storage/v1/');
 }
+
+/** Formatos de foto que entiende Gemini. SVG fuera a propósito: es texto, no una foto. */
+const INLINE_IMAGE_PATTERN = /^data:(image\/(?:jpeg|png|webp|heic|heif));base64,/i;
+
+/**
+ * Foto incrustada en la propia petición (`data:image/...;base64,...`), que es como el funnel manda
+ * TODAS las fotos al análisis: no se suben a Storage hasta que se paga.
+ *
+ * No pasa por `isAllowedImageUrl` porque aquí no hay SSRF posible: no se visita ninguna dirección.
+ * Devuelve `null` si no es una foto incrustada válida o si pesa más de `maxBytes`.
+ */
+export function parseInlineImage(
+  raw: string,
+  maxBytes: number,
+): { mimeType: string; data: string } | null {
+  const match = INLINE_IMAGE_PATTERN.exec(raw);
+  if (!match) return null;
+  const data = raw.slice(match[0].length);
+  if (!data || Math.floor(data.length * 3 / 4) > maxBytes) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+  return { mimeType: match[1].toLowerCase(), data };
+}

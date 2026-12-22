@@ -2282,6 +2282,17 @@ Hacen falta: un profesional tuyo con carnet vigente, un cliente tuyo y una tarje
 
 ---
 
+## Sección 59 — Análisis de jardines con fotos (2026-12-22)
+
+Antes: saldo cargado en Google AI Studio y función `ai-pricing-estimator` desplegada.
+
+- [ ] 59.1 Sin iniciar sesión, reservar «Corte de césped» con una foto real del móvil: el análisis propone datos que corresponden a esa foto.
+- [ ] 59.2 Lo mismo con sesión iniciada y con 5 fotos hechas con la cámara a la vez: termina sin error.
+- [ ] 59.3 Subir una foto que no sea un jardín (p. ej. una mesa): no se inventa una superficie.
+- [ ] 59.4 En los registros de la función no aparece «Foto no utilizable» ni «rechazada por no ser de nuestro Storage».
+
+---
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.

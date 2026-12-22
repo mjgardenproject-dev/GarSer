@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isAllowedImageUrl } from '../../supabase/functions/_shared/imageSourceGuard.ts';
+import { isAllowedImageUrl, parseInlineImage } from '../../supabase/functions/_shared/imageSourceGuard.ts';
 
 // El origen del proyecto en producción. La lista blanca se deriva de él, así que estos casos
 // valen igual para local (127.0.0.1:54321) cambiando solo esta constante.
@@ -73,5 +73,24 @@ describe('isAllowedImageUrl', () => {
 
   it('sin origen configurado no acepta nada (falla cerrado)', () => {
     expect(isAllowedImageUrl(`${SUPABASE_URL}/storage/v1/object/x.jpg`, undefined)).toBe(false);
+  });
+});
+
+describe('parseInlineImage', () => {
+  it('acepta la foto incrustada que manda el funnel, con su formato real', () => {
+    expect(parseInlineImage('data:image/jpeg;base64,/9j/4AAQ', 100)).toEqual({ mimeType: 'image/jpeg', data: '/9j/4AAQ' });
+    expect(parseInlineImage('data:image/heic;base64,AAAA', 100)?.mimeType).toBe('image/heic');
+  });
+
+  it('rechaza lo que no es una foto', () => {
+    expect(parseInlineImage('data:text/html;base64,AAAA', 100)).toBeNull();
+    expect(parseInlineImage('data:image/svg+xml;base64,AAAA', 100)).toBeNull();
+    expect(parseInlineImage('https://evil.example.com/a.jpg', 100)).toBeNull();
+    expect(parseInlineImage('data:image/jpeg;base64,', 100)).toBeNull();
+    expect(parseInlineImage('data:image/jpeg;base64,<script>', 100)).toBeNull();
+  });
+
+  it('rechaza una foto por encima del tamaño máximo', () => {
+    expect(parseInlineImage(`data:image/jpeg;base64,${'A'.repeat(400)}`, 100)).toBeNull();
   });
 });

@@ -935,6 +935,7 @@ export type Database = {
           id: string
           manual_declaration_id: string | null
           notes: string | null
+          price_change_on_site: boolean
           price_change_status: string | null
           pricing_context: Json
           proposed_price_at: string | null
@@ -970,6 +971,7 @@ export type Database = {
           id?: string
           manual_declaration_id?: string | null
           notes?: string | null
+          price_change_on_site?: boolean
           price_change_status?: string | null
           pricing_context?: Json
           proposed_price_at?: string | null
@@ -1005,6 +1007,7 @@ export type Database = {
           id?: string
           manual_declaration_id?: string | null
           notes?: string | null
+          price_change_on_site?: boolean
           price_change_status?: string | null
           pricing_context?: Json
           proposed_price_at?: string | null

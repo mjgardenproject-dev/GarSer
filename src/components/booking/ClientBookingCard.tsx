@@ -57,6 +57,9 @@ export interface ClientBookingCardBooking {
   price_change_status?: string | null;
   proposed_total_price?: number | null;
   proposed_price_reason?: string | null;
+  /** Hecha al llegar, con la reserva ya confirmada: rechazarla no la cancela. */
+  price_change_on_site?: boolean | null;
+  proposed_price_expires_at?: string | null;
   /** D5: cambio de duración adjunto a la propuesta de precio (solo mueve la hora de fin). */
   proposed_duration_hours?: number | null;
   /** Cuándo se da por completada sola si no se confirma nada. */
@@ -183,6 +186,10 @@ const ClientBookingCard = ({
   // H-40: la propuesta puede cambiar solo la duración (mismo precio): se dice así.
   const priceChanges = Number(booking.proposed_total_price) !== Number(booking.total_price);
   const durationChanges = booking.proposed_duration_hours != null && booking.proposed_duration_hours !== booking.duration_hours;
+  // Al llegar: el profesional está esperando la respuesta, y un «no» deja la reserva como estaba.
+  const onSiteProposal = hasPriceChange && booking.status === 'confirmed' && Boolean(booking.price_change_on_site);
+  const onSiteDisagreement = booking.status === 'confirmed' && Boolean(booking.price_change_on_site)
+    && (booking.price_change_status === 'rejected' || booking.price_change_status === 'expired');
   const canCancel = isCancellableStatus(booking.status) && Boolean(onCancel);
   const isCompleted = booking.status === 'completed';
   const isDisputed = booking.status === 'disputed';
@@ -314,6 +321,14 @@ const ClientBookingCard = ({
               Los gastos de gestión que ya abonaste no cambian.
             </p>
           )}
+          {onSiteProposal && (
+            <p className="mt-2 text-sm text-amber-900">
+              Está en tu jardín esperando tu respuesta
+              {booking.proposed_price_expires_at ? ` (tienes hasta las ${format(parseISO(booking.proposed_price_expires_at), 'HH:mm')})` : ''}.
+              {' '}Si no lo aceptas, el precio no cambia, pero puede decidir no hacer el trabajo
+              {getBookingAmounts(booking).feeIsKnown ? '; en ese caso te devolvemos los gastos de gestión' : ''}.
+            </p>
+          )}
           <div className="mt-3 flex flex-col sm:flex-row gap-2">
             <button
               type="button"
@@ -342,11 +357,19 @@ const ClientBookingCard = ({
                   Rechazando…
                 </>
               ) : (
-                'Rechazar'
+                onSiteProposal ? 'No acepto el cambio' : 'Rechazar'
               )}
             </button>
           </div>
         </div>
+      )}
+
+      {onSiteDisagreement && !awaitingConfirmation && (
+        <p className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
+          {booking.price_change_status === 'rejected' ? 'No aceptaste el cambio de precio.' : 'La propuesta de cambio de precio caducó.'}
+          {' '}La reserva sigue con el precio inicial. Si el profesional decide no hacer el trabajo, tiene que cancelar él
+          {getBookingAmounts(booking).feeIsKnown ? ': así te devolvemos los gastos de gestión' : ''}.
+        </p>
       )}
 
       {/* ¿Se hizo el trabajo?: NUNCA se pliega, igual que el cambio de precio -espera una

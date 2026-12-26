@@ -148,7 +148,9 @@ const BookingsList = () => {
         event: 'booking.price_discrepancy_resolved',
         context: { bookingId: booking.id, resolution: accept ? 'accepted' : 'rejected' },
       });
-      toast.success(accept ? 'Propuesta aceptada.' : 'Propuesta rechazada.');
+      toast.success(accept
+        ? 'Propuesta aceptada.'
+        : booking.price_change_on_site ? 'No has aceptado el cambio. El precio sigue igual.' : 'Propuesta rechazada.');
       await fetchBookings();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo responder a la propuesta.');

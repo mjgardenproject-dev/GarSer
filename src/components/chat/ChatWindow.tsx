@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { format, parseISO, isToday, isYesterday, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
+import { isWithinArrivalWindow } from '../../utils/onSitePriceChange';
 import { proposeBookingPriceChange, respondBookingPriceChange, PriceChangeStatus } from '../../utils/bookingPriceChangeService';
 import { reportBookingEvent } from '../../utils/bookingTelemetry';
 import { formatEuro, getBookingAmounts } from '../../shared/bookingAmounts';
@@ -42,7 +43,10 @@ type BookingChatMeta = {
   proposed_price_expires_at?: string | null;
   // D5: para poder mostrar/proponer el cambio de duración junto al de precio.
   duration_hours?: number | null;
+  date?: string | null;
   start_time?: string | null;
+  end_date?: string | null;
+  gardener_finished_at?: string | null;
   proposed_duration_hours?: number | null;
   /** F7: trabajo de equipo o de varios días (su duración no se cambia). */
   labour_hours?: number | null;
@@ -119,10 +123,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ bookingId, isOpen, onClose, oth
   peerIdRef.current = peerId;
 
   const hasPendingPriceProposal = bookingMeta?.price_change_status === 'pending_client_acceptance';
+  // Con la reserva confirmada solo al llegar (y ahí también en palmeras): utils/onSitePriceChange.
+  const onSite = bookingMeta?.status === 'confirmed';
   const canGardenerProposePrice = !!(
-    isGardener &&
-    bookingMeta?.status === 'pending' &&
-    (bookingMeta?.pricing_context?.service_type !== 'palm_pruning' || bookingMeta?.pricing_context?.allows_price_change === true)
+    isGardener && !hasPendingPriceProposal && bookingMeta && (
+      onSite
+        ? isWithinArrivalWindow(bookingMeta)
+        : bookingMeta.status === 'pending' &&
+          (bookingMeta.pricing_context?.service_type !== 'palm_pruning' || bookingMeta.pricing_context?.allows_price_change === true)
+    )
   );
 
   const scrollToBottom = useCallback((smooth = true) => {
@@ -148,7 +157,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ bookingId, isOpen, onClose, oth
   const refreshBookingMeta = useCallback(async () => {
     const { data, error } = await supabase
       .from('bookings')
-      .select('id, client_id, gardener_id, status, total_price, management_fee, management_fee_source, price_change_status, proposed_total_price, proposed_price_reason, proposed_price_expires_at, duration_hours, start_time, proposed_duration_hours, labour_hours, pricing_context')
+      .select('id, client_id, gardener_id, status, total_price, management_fee, management_fee_source, price_change_status, proposed_total_price, proposed_price_reason, proposed_price_expires_at, duration_hours, date, start_time, end_date, gardener_finished_at, proposed_duration_hours, labour_hours, pricing_context')
       .eq('id', bookingId)
       .single();
     if (!error && data) setBookingMeta(data as BookingChatMeta);
@@ -411,7 +420,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ bookingId, isOpen, onClose, oth
   const submitPriceProposal = async () => {
     if (!user || !bookingMeta) return;
     if (!canGardenerProposePrice) {
-      toast.error('Solo puedes proponer ajuste en palmeras del último rango abierto.');
+      toast.error(onSite ? 'Con la reserva aceptada, el precio solo se corrige al llegar.' : 'Solo puedes proponer ajuste en palmeras del último rango abierto.');
       return;
     }
     // H-40: se puede cambiar solo la duración; el precio se queda como está.
@@ -433,6 +442,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ bookingId, isOpen, onClose, oth
         toast.error('La nueva duración debe ser un número entero de horas, entre 1 y 12');
         return;
       }
+    }
+    if (onSite && !proposalReason.trim()) {
+      toast.error('Explica al cliente qué es distinto de lo que reservó.');
+      return;
     }
     setPriceActionLoading(true);
     try {
@@ -574,6 +587,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ bookingId, isOpen, onClose, oth
                 Válida hasta {format(parseISO(bookingMeta.proposed_price_expires_at), 'dd/MM HH:mm', { locale: es })}
               </p>
             )}
+            {isClient && onSite && (
+              <p className="text-xs text-amber-800 mt-0.5">
+                Si no lo aceptas, el precio no cambia, pero el profesional puede decidir no hacer el trabajo.
+              </p>
+            )}
             {isClient ? (
               <div className="flex gap-2 mt-2">
                 <button
@@ -615,7 +633,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ bookingId, isOpen, onClose, oth
               <button
                 type="button"
                 onClick={submitPriceProposal}
-                disabled={priceActionLoading || !proposalPrice}
+                disabled={priceActionLoading || (!proposalPrice && !proposalDuration)}
                 className="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 transition-colors"
               >
                 {priceActionLoading ? '…' : 'Enviar'}
@@ -625,7 +643,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ bookingId, isOpen, onClose, oth
               type="text"
               value={proposalReason}
               onChange={(e) => setProposalReason(e.target.value)}
-              placeholder="Motivo (opcional)"
+              placeholder={onSite ? '¿Qué es distinto? (lo verá el cliente)' : 'Motivo (opcional)'}
               className="w-full px-3 py-2 border border-blue-200 rounded-lg text-base sm:text-sm mb-2"
             />
             {/* D5: opcional, solo mueve la hora de FIN. La de inicio nunca se toca. H-40: no en

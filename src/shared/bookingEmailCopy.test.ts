@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   cancellationCopy,
+  onSitePriceChangeCopy,
   proposedDurationText,
   shouldSendGardenerConfirmation,
 } from '../../supabase/functions/_shared/bookingEmailCopy.ts';
@@ -45,5 +46,20 @@ describe('shouldSendGardenerConfirmation', () => {
     expect(shouldSendGardenerConfirmation({ price_change_status: 'accepted' })).toBe(false);
     expect(shouldSendGardenerConfirmation({ price_change_status: null })).toBe(true);
     expect(shouldSendGardenerConfirmation({ price_change_status: 'rejected' })).toBe(true);
+  });
+});
+
+// Corregir al llegar (2026-12-26): la reserva ya está confirmada y rechazar no la cancela.
+describe('onSitePriceChangeCopy', () => {
+  it('nunca dice que la reserva se cancela ni que es una solicitud pendiente', () => {
+    for (const outcome of ['proposed', 'rejected', 'expired'] as const) {
+      const copy = onSitePriceChangeCopy(outcome, { counterpartName: 'Marta', feePaid: true });
+      expect(`${copy.intro} ${copy.footerNote}`).not.toMatch(/queda cancelada|solicitud/i);
+    }
+  });
+
+  it('solo menciona los gastos de gestión si el cliente los pagó', () => {
+    expect(onSitePriceChangeCopy('proposed', { feePaid: true }).footerNote).toMatch(/gastos de gestión/);
+    expect(onSitePriceChangeCopy('proposed', { feePaid: false }).footerNote).not.toMatch(/gastos de gestión/);
   });
 });

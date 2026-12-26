@@ -2294,6 +2294,22 @@ Antes: saldo cargado en Google AI Studio y función `ai-pricing-estimator` despl
 
 ---
 
+## Sección 61 — Corregir precio y horas al llegar (2026-12-26)
+
+Orden de despliegue: **1)** migración `20261226100000_price_change_on_site.sql`; **2)** funciones `booking-payment` y `send-email-notification`; **3)** fusionar la web. La web y el correo leen una columna nueva: si salen antes que la migración, el cliente deja de ver sus reservas.
+
+Hace falta una reserva confirmada que empiece en menos de 30 minutos.
+
+- [ ] 61.1 Como profesional, en «Mis Reservas»: más de 30 min antes de la hora no sale «El trabajo no es como se reservó»; desde 30 min antes, sí.
+- [ ] 61.2 **(bloqueante)** Proponer otro precio y más horas. El cliente recibe el correo «El profesional está en tu jardín y propone un cambio» y ve la propuesta en «Mis reservas» y en el chat. Al aceptarla, la reserva cambia de precio y de hora de fin, y los gastos de gestión siguen igual.
+- [ ] 61.3 **(bloqueante: es dinero)** En otra reserva pagada, el cliente no acepta: la reserva sigue confirmada con el precio inicial. El profesional pulsa «No hacer el trabajo»: no aparece ninguna valoración de 1 estrella y en Stripe consta la devolución de los gastos de gestión.
+- [ ] 61.4 Dejar pasar la hora sin responder: el profesional ve «El cliente no ha respondido a tiempo» y puede irse sin penalización.
+- [ ] 61.5 Con una reserva de palmeras de altura normal también se puede proponer al llegar.
+- [ ] 61.6 Cancelar una reserva confirmada sin haber propuesto nada sigue poniendo 1 estrella.
+- [ ] 61.7 Con una cuenta de empresa, la dueña puede proponer el cambio desde «Reservas».
+
+---
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.
@@ -2334,6 +2350,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 58 verde — servicios por presupuesto (58.7, 58.8, 58.10 y 58.16 son bloqueantes: es dinero, carnet y datos personales) |
 | [ ] | Sección 13 completa — tus tareas manuales |
 | [ ] | Sección 14 vuelta 1 completa, y vuelta 2 correcta |
+| [ ] | Sección 61 verde — corregir precio al llegar (61.2 y 61.3 son bloqueantes: es dinero) |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**

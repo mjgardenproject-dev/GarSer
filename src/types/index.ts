@@ -173,6 +173,8 @@ export interface Booking {
   proposed_price_by?: string | null;
   proposed_price_at?: string | null;
   proposed_price_expires_at?: string | null;
+  /** La última propuesta se hizo al llegar, con la reserva ya confirmada: rechazarla no la cancela. */
+  price_change_on_site?: boolean | null;
   /** Precio del servicio. Lo cobra el jardinero íntegro, en mano. */
   total_price: number;
   /** Gastos de gestión cobrados al cliente por Stripe. Inmutable tras crear la reserva. */

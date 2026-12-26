@@ -17,6 +17,9 @@ import { markGardenerFinished, respondToIncident } from '../../utils/bookingInci
 import { canMarkGardenerFinished, getBookingServiceStart } from '../../utils/bookingLifecycleService';
 import { fetchBookingServiceDetails, type BookingServiceInput } from '../../utils/bookingServiceDetails';
 import ServiceDetailCard from './ServiceDetailCard';
+import OnSitePriceChange from './OnSitePriceChange';
+import { onSiteState } from '../../utils/onSitePriceChange';
+import { getBookingAmounts } from '../../shared/bookingAmounts';
 import PhotoGallery from '../common/PhotoGallery';
 import { GardenerBookingAmount } from '../booking/BookingAmounts';
 import { fetchProfileNames } from '../../utils/profileNames';
@@ -415,10 +418,13 @@ const GardenerBookings: React.FC = () => {
                   <p className="mb-4 whitespace-pre-line break-words rounded-lg bg-gray-50 px-3 py-2 text-sm leading-6 text-gray-700">«{booking.service_input.clientNote}»</p>
                 )}
 
-                {booking.price_change_status === 'pending_client_acceptance' && (
-                  <div className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-sm">
-                    Tu solicitud de cambio de precio se ha enviado al cliente. Esperando su respuesta.
-                  </div>
+                {booking.status === 'confirmed' && (
+                  <OnSitePriceChange
+                    booking={booking}
+                    clientPaidFee={getBookingAmounts(booking).feeIsKnown}
+                    onChanged={() => void fetchBookings()}
+                    className="mb-4"
+                  />
                 )}
 
                 {booking.media_urls && booking.media_urls.length > 0 && (
@@ -427,7 +433,8 @@ const GardenerBookings: React.FC = () => {
                   </div>
                 )}
 
-                {booking.status === 'confirmed' && (
+                {/* Con una propuesta sin responder no toca dar el trabajo por hecho. */}
+                {booking.status === 'confirmed' && onSiteState(booking) !== 'waiting' && (
                   <div className="flex justify-end">
                     {booking.gardener_finished_at ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg">

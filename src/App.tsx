@@ -60,6 +60,9 @@ const IncidentsManagement = lazy(() => import('./pages/admin/IncidentsManagement
 // Zona de jardinero
 const GardenerDashboard = lazy(() => import('./components/gardener/GardenerDashboard'));
 const GardenerBookings = lazy(() => import('./components/gardener/GardenerBookings'));
+// Pantalla de una solicitud y de un trabajo (menú único para profesionales, 2026-12-27).
+const RequestPage = lazy(() => import('./pages/trabajos/RequestPage'));
+const JobPage = lazy(() => import('./pages/trabajos/JobPage'));
 const GardenerApplicationWizard = lazy(() => import('./components/gardener/GardenerApplicationWizard'));
 // Cuestionario «Activa tu cuenta» del profesional (2026-11-11).
 const ActivationWizardPage = lazy(() => import('./pages/activacion/ActivationWizardPage'));
@@ -258,6 +261,10 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
       </div>
     );
   }
+
+  // Pantallas del trabajo del profesional: solo con la cuenta aprobada. El resto, a su inicio.
+  const professionalOnly = (page: JSX.Element) =>
+    isGardenerAccount && applicationStatus === 'active' ? page : <Navigate to="/dashboard" replace />;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -531,6 +538,8 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
             </ProtectedRoute>
           } 
         />
+        <Route path="/solicitudes/:id" element={<ProtectedRoute>{professionalOnly(<RequestPage />)}</ProtectedRoute>} />
+        <Route path="/trabajos/:id" element={<ProtectedRoute>{professionalOnly(<JobPage />)}</ProtectedRoute>} />
         <Route 
           path="/chat" 
           element={

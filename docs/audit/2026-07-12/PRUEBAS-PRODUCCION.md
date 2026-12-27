@@ -2374,3 +2374,16 @@ La web sale a producción **solo si**:
    Si una migración rompe producción, se restaura el backup o se escribe una migración correctora.
 4. **Dinero a medias:** si un cliente real se queda con un cargo sin servicio, **devuélveselo a
    mano desde Stripe** antes de investigar la causa. Primero el cliente, después el bug.
+
+## 62. Pantallas «Solicitud» y «Trabajo» (menú único, fase 1 · 2026-12-27)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 62.1 Autónomo: con una solicitud por contestar, la lista enseña servicio, fecha, cliente, importe y «Contesta … antes de las …». «Ver y contestar» abre su pantalla con las fotos y las medidas.
+- [ ] 62.2 «Rechazar» pregunta antes («No, dejarla» no hace nada).
+- [ ] 62.3 «Proponer otro precio o duración»: enviar una propuesta. Desaparece «Aceptar» y se avisa de que se espera al cliente. El cliente la recibe.
+- [ ] 62.4 «Aceptar» lleva a la pantalla del trabajo. «Cómo llegar» abre el mapa, «Llamar» marca y «Chat» abre la conversación.
+- [ ] 62.5 El día del trabajo, después de la hora: sale «El trabajo no es como se reservó» y abajo «He terminado», que pide confirmación.
+- [ ] 62.6 «Cancelar reserva» (con una reserva de prueba): avisa de la devolución y de la valoración de 1 estrella. Al confirmar queda «Cancelada» y en Stripe aparece devuelto el importe exacto de los gastos de gestión.
+- [ ] 62.7 Equipo: en la agenda, tocar un trabajo y «Ver el trabajo». «Repartir horas o cambiar la fecha» abre la hoja de siempre y guarda.
+- [ ] 62.8 «Mis reservas»: los trabajos por hacer salen primero; «Ver los terminados» enseña el resto.

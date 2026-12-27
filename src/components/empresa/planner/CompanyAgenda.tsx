@@ -250,7 +250,7 @@ const CompanyAgenda: React.FC<{
       ) : null}
 
       {openJob && data && (
-        <JobSheet job={openJob} members={data.members} onClose={() => setOpenJob(null)} onSaved={() => { setOpenJob(null); void refresh(); }} />
+        <JobSheet linkToJob job={openJob} members={data.members} onClose={() => setOpenJob(null)} onSaved={() => { setOpenJob(null); void refresh(); }} />
       )}
     </div>
   );

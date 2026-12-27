@@ -22,6 +22,11 @@ const PROFESSIONAL_FAQS = [
     answer: 'En «Mi perfil → Servicios» y en «Horario». Los cambios valen para las reservas nuevas; las ya hechas mantienen su precio.',
   },
   {
+    question: '¿Y si al llegar el trabajo no es como se reservó?',
+    answer:
+      'En «Mis reservas» pulsa «El trabajo no es como se reservó» y propón otro precio, otra duración o las dos cosas. Puedes hacerlo desde 30 minutos antes de la hora hasta el fin previsto. El cliente tiene 1 hora para responder. Si no lo acepta, puedes hacer el trabajo por el precio inicial o marcharte sin penalización.',
+  },
+  {
     question: '¿Qué pasa si tengo que cancelar un trabajo?',
     answer:
       'Si cancelas un trabajo que ya aceptaste, al cliente se le devuelve lo que pagó y tu perfil recibe una valoración de 1 estrella. Si no puedes hacerlo, mejor rechaza la solicitud antes de aceptarla.',

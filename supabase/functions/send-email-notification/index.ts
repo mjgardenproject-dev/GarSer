@@ -34,7 +34,7 @@ function serviceLabelOf(row: any): string {
   return String(row?.services?.name || '').trim();
 }
 import { buildBookingEmailDetails } from '../_shared/bookingEmailDetails.ts';
-import { cancellationCopy } from '../_shared/bookingEmailCopy.ts';
+import { cancellationCopy, onSitePriceChangeCopy } from '../_shared/bookingEmailCopy.ts';
 import { invitationEmailCopy } from '../_shared/companyEmailCopy.ts';
 import { companyLicenseEmailCopy, holderLicenseEmailCopy, licenseRequestEmailCopy, type LicenseEmailCopy, type LicenseEvent, type LicenseHolderKind } from '../_shared/licenseEmailCopy.ts';
 import { isInternalServiceCaller, presentedToken } from '../_shared/functionAuth.ts';
@@ -328,6 +328,8 @@ Deno.serve(async (req) => {
     let cancellation: { intro: string; footerNote: string } | null = null;
     // H-40: propuesta que solo cambia la duración (mismo precio).
     let durationOnly = false;
+    // Propuesta hecha al llegar, con la reserva ya confirmada: tiene sus propios textos.
+    let onSitePriceChange = false;
     let confirmUrl: string | null = null;
     let deadlineAt: string | null = null;
     let companyReason = '';
@@ -390,6 +392,11 @@ Deno.serve(async (req) => {
 
       if (type.startsWith('booking_price_change')) {
         const b = details.booking;
+        onSitePriceChange = b.price_change_on_site === true;
+        // No aceptada al llegar: la reserva conserva su precio, así que se enseña ese y no el propuesto.
+        if (onSitePriceChange && (type === 'booking_price_change_rejected' || type === 'booking_price_change_expired')) {
+          bookingPairs = details.gardenerPairs;
+        }
         durationOnly = Number(b.proposed_total_price) === Number(b.total_price)
           && b.proposed_duration_hours != null && Number(b.proposed_duration_hours) !== Number(b.duration_hours);
       }
@@ -1375,6 +1382,21 @@ Deno.serve(async (req) => {
         // en la lista buscandola.
         cta: { label: 'Dejar mi valoración', url: `${BRAND.site}/bookings?review=${bookingId}` },
         footerNote: 'Solo te llevará un minuto. Puedes editarla durante las 48 horas siguientes.',
+      };
+    } else if (onSitePriceChange && type !== 'booking_price_change_accepted') {
+      const copy = onSitePriceChangeCopy(
+        type === 'booking_price_change_proposed' ? 'proposed' : type === 'booking_price_change_rejected' ? 'rejected' : 'expired',
+        { counterpartName, feePaid: !bookingFeeWaived },
+      );
+      subject = copy.subject;
+      detailPairs = bookingPairs;
+      opts = {
+        title: subject,
+        heading: `Hola ${name}`,
+        intro: copy.intro,
+        bodyHtml: detailPairs.length ? detailRows(detailPairs) : '',
+        cta: { label: type === 'booking_price_change_proposed' ? 'Responder ahora' : 'Ver la reserva', url: `${BRAND.site}/bookings` },
+        footerNote: copy.footerNote,
       };
     } else if (type === 'booking_price_change_proposed') {
       subject = durationOnly ? 'El profesional propone cambiar la duración de tu reserva' : 'El profesional propone un nuevo precio para tu reserva';

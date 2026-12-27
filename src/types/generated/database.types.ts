@@ -1239,6 +1239,7 @@ export type Database = {
           no_show_reported_at: string | null
           no_show_reported_by: string | null
           notes: string | null
+          price_change_on_site: boolean
           price_change_status: string | null
           pricing_context: Json
           proposed_date: string | null
@@ -1308,6 +1309,7 @@ export type Database = {
           no_show_reported_at?: string | null
           no_show_reported_by?: string | null
           notes?: string | null
+          price_change_on_site?: boolean
           price_change_status?: string | null
           pricing_context?: Json
           proposed_date?: string | null
@@ -1377,6 +1379,7 @@ export type Database = {
           no_show_reported_at?: string | null
           no_show_reported_by?: string | null
           notes?: string | null
+          price_change_on_site?: boolean
           price_change_status?: string | null
           pricing_context?: Json
           proposed_date?: string | null

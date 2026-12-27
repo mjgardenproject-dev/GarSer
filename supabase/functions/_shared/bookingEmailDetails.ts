@@ -47,6 +47,8 @@ export interface BookingEmailDetails {
     duration_hours: number | null;
     proposed_duration_hours: number | null;
     price_change_status: string | null;
+    /** La propuesta se hizo al llegar, con la reserva ya confirmada (rechazarla no la cancela). */
+    price_change_on_site: boolean | null;
   };
   serviceName: string;
   whenText: string;
@@ -72,7 +74,7 @@ export interface BookingEmailDetails {
 }
 
 const BOOKING_COLUMNS =
-  'id, client_id, gardener_id, service_id, status, date, start_time, end_date, total_price, management_fee, management_fee_source, client_address, proposed_total_price, proposed_price_reason, cancellation_actor, duration_hours, proposed_duration_hours, price_change_status';
+  'id, client_id, gardener_id, service_id, status, date, start_time, end_date, total_price, management_fee, management_fee_source, client_address, proposed_total_price, proposed_price_reason, cancellation_actor, duration_hours, proposed_duration_hours, price_change_status, price_change_on_site';
 
 // deno-lint-ignore no-explicit-any
 type AdminClient = any;

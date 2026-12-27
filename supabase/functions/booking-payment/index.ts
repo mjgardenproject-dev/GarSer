@@ -1760,7 +1760,11 @@ Deno.serve(async (req: Request) => {
           // Sin esta cabecera explícita, la llamada fallaba con 401 en silencio (mismo
           // mecanismo que T11 en booking-payment-webhook).
           const { error: cancelEmailError } = await dbAdmin.functions.invoke('send-email-notification', {
-            body: { type: 'booking_cancelled', bookingId },
+            body: {
+              type: 'booking_cancelled',
+              bookingId,
+              ...(rpcResult.no_agreement === true ? { data: { reason: 'No hubo acuerdo en el precio al ver el trabajo' } } : {}),
+            },
             headers: { Authorization: `Bearer ${serviceRoleKey}` },
           });
           if (cancelEmailError) throw cancelEmailError;
@@ -1999,7 +2003,9 @@ Deno.serve(async (req: Request) => {
       const priceChangeIntentStatus = asString((priceChangeIntent as Record<string, unknown>).status);
 
       let priceChangeResult = 'noop';
-      if (changeStatus === 'accepted') {
+      // Al llegar (reserva ya confirmada) rechazar NO cancela la reserva: los gastos siguen debiéndose y
+      // liberar aquí una autorización aún sin capturar los perdería.
+      if (changeStatus === 'accepted' || priceChangeBooking.status === 'confirmed') {
         // Aceptar un cambio de precio confirma la reserva (status='confirmed'), así que es
         // el momento de capturar los gastos de gestión. Sin esto la autorización caducaba a
         // los 7 días y GarSer no cobraba nunca esa reserva.

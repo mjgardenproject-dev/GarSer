@@ -11,6 +11,8 @@ import AvailabilityManager from './AvailabilityManager';
 import ProfileSettings from './ProfileSettings';
 import ChatWindow from '../chat/ChatWindow';
 import { useConfirmDialog } from '../common/ConfirmDialog';
+import OnSitePriceChange from './OnSitePriceChange';
+import { onSiteState } from '../../utils/onSitePriceChange';
 import InstallAppPrompt from '../common/InstallAppPrompt';
 import BookingRequestsManager from './BookingRequestsManager';
 import GardenerReviews from './GardenerReviews';
@@ -551,10 +553,18 @@ const GardenerDashboard: React.FC<GardenerDashboardProps> = ({ pending = false }
                       </div>
                     </div>
 
-                    {booking.price_change_status === 'pending_client_acceptance' && (
+                    {booking.status === 'pending' && booking.price_change_status === 'pending_client_acceptance' && (
                       <div className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-sm">
                         Tu solicitud de cambio de precio se ha enviado al cliente. Esperando su respuesta.
                       </div>
+                    )}
+                    {booking.status === 'confirmed' && (
+                      <OnSitePriceChange
+                        booking={booking}
+                        clientPaidFee={getBookingAmounts(booking).feeIsKnown}
+                        onChanged={() => void fetchBookings()}
+                        className="mb-4"
+                      />
                     )}
 
                     <div className="flex items-center justify-end gap-2 flex-wrap">
@@ -579,7 +589,7 @@ const GardenerDashboard: React.FC<GardenerDashboardProps> = ({ pending = false }
                           reserva, solo avisa al cliente. Pulsable desde que EMPIEZA el
                           servicio -acabar antes de lo estimado es normal- y no desde que
                           termina, que era la ventana de la version anterior. */}
-                      {booking.status === 'confirmed' && (
+                      {booking.status === 'confirmed' && onSiteState(booking) !== 'waiting' && (
                         booking.gardener_finished_at ? (
                           <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg">
                             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -604,7 +614,8 @@ const GardenerDashboard: React.FC<GardenerDashboardProps> = ({ pending = false }
 
                       {/* Cancelar una reserva YA CONFIRMADA. Hasta el paso 8C esto no existía:
                           el jardinero solo podía rechazar solicitudes pendientes. */}
-                      {booking.status === 'confirmed' && (
+                      {/* Sin acuerdo al llegar, la salida es la de OnSitePriceChange, sin penalización. */}
+                      {booking.status === 'confirmed' && !['waiting', 'no_agreement'].includes(onSiteState(booking)) && (
                         <button
                           onClick={() => handleCancelConfirmedBooking(booking.id, getBookingAmounts(booking).feeIsKnown)}
                           className="px-4 py-3 sm:py-2 bg-white text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"

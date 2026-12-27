@@ -57,6 +57,38 @@ export function proposedDurationText(params: {
 }
 
 /**
+ * Propuesta hecha AL LLEGAR, con la reserva ya confirmada (2026-12-26). Los textos de siempre no
+ * valen: dicen que la reserva queda cancelada al rechazarla, o que la solicitud sigue pendiente.
+ */
+export function onSitePriceChangeCopy(
+  outcome: 'proposed' | 'rejected' | 'expired',
+  params: { counterpartName?: string | null; feePaid?: boolean },
+): { subject: string; intro: string; footerNote: string } {
+  const other = String(params.counterpartName || '').trim();
+  const options = 'Puedes hacer el trabajo con el precio inicial, enviar otra propuesta o marcharte sin penalización desde «Mis reservas».';
+  if (outcome === 'proposed') {
+    return {
+      subject: 'El profesional está en tu jardín y propone un cambio',
+      intro: `${other || 'El profesional'} ha visto el trabajo y no coincide con lo reservado. Revisa su propuesta y respóndele cuanto antes: está esperando para empezar.`,
+      footerNote: 'Si no la aceptas, la reserva mantiene el precio inicial y el profesional decide si hace el trabajo.'
+        + (params.feePaid ? ' Si se marcha, te devolvemos los gastos de gestión.' : ''),
+    };
+  }
+  if (outcome === 'rejected') {
+    return {
+      subject: 'El cliente no ha aceptado tu propuesta',
+      intro: `${other || 'El cliente'} no ha aceptado el cambio. La reserva sigue confirmada con el precio y la duración iniciales:`,
+      footerNote: options,
+    };
+  }
+  return {
+    subject: 'El cliente no ha respondido a tu propuesta',
+    intro: 'Tu propuesta ha caducado sin respuesta. La reserva sigue confirmada con el precio y la duración iniciales:',
+    footerNote: options,
+  };
+}
+
+/**
  * «Nueva reserva confirmada» al jardinero cuando se cobran los gastos de gestión. Si la reserva
  * se confirmó porque el cliente aceptó el precio que propuso el jardinero, ese ya recibió «El
  * cliente ha aceptado tu propuesta» en el mismo momento: no se le repite el aviso.

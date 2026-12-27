@@ -2294,6 +2294,14 @@ Antes: saldo cargado en Google AI Studio y función `ai-pricing-estimator` despl
 
 ---
 
+## Sección 60 — Panel de equipo: lo diario antes que la configuración (2026-12-22)
+
+- [ ] 60.1 En el móvil, con una cuenta con equipo y algo por completar, abrir «Agenda»: primero las solicitudes por responder, después el calendario y, debajo, «Configurar a…» y «Completa tu cuenta profesional».
+- [ ] 60.2 En «Marketing», si sale el botón para completar la cuenta, al pulsarlo se vuelve a «Agenda» y la pantalla baja sola hasta la guía.
+- [ ] 60.3 En «Equipo», el aviso «Configurar a…» sigue saliendo arriba.
+
+---
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.

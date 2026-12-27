@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -172,7 +172,12 @@ const ListView: React.FC<{ data: CompanySchedule; members: ScheduleMember[]; onO
   );
 };
 
-const CompanyAgenda: React.FC<{ pendingRequests: number | null; onRefreshExtra?: () => unknown }> = ({ pendingRequests, onRefreshExtra }) => {
+const CompanyAgenda: React.FC<{
+  pendingRequests: number | null;
+  onRefreshExtra?: () => unknown;
+  /** La agenda ya ha cargado (o ha fallado): su alto es el definitivo. */
+  onReady?: () => void;
+}> = ({ pendingRequests, onRefreshExtra, onReady }) => {
   const [density, setDensity] = useState<Density>('day');
   const [anchor, setAnchor] = useState(() => new Date());
   const [openJob, setOpenJob] = useState<ScheduleJob | null>(null);
@@ -183,6 +188,7 @@ const CompanyAgenda: React.FC<{ pendingRequests: number | null; onRefreshExtra?:
   const to = density === 'day' ? iso(anchor) : density === 'week' ? days[6] : iso(addDays(new Date(), 13));
   const { data, loading, error, refresh } = useCompanySchedule(from, to);
   const members = (data?.members || []).filter((m) => m.works);
+  useEffect(() => { if (!loading) onReady?.(); }, [loading, onReady]);
 
   // R-03: «Actualizar» y recarga al volver a la app (agenda y solicitudes por aceptar). La agenda
   // solo enseña el indicador de carga si aún no hay datos, así que no parpadea.

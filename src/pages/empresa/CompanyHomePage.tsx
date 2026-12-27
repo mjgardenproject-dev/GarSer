@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronRight, Clock, Loader2, Settings2, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -64,6 +64,16 @@ const CompanyPanel: React.FC = () => {
   const activationPending = useActivationAutoOpen(setup.status);
   const [helpOpen, setHelpOpen] = useState(false);
   const [pendingRequests, setPendingRequests] = useState<number | null>(null);
+
+  // «Completar la cuenta» desde Marketing: la guía va debajo del calendario, así que se baja hasta ella
+  // cuando la agenda ya ha cargado (antes, al crecer, la empujaría fuera de la pantalla).
+  const guideRef = useRef<HTMLDivElement>(null);
+  const guideAsked = useRef(false);
+  const showGuideIfAsked = useCallback(() => {
+    if (!guideAsked.current) return;
+    guideAsked.current = false;
+    guideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   // Solicitudes de reserva por responder (F4): la empresa es el proveedor de sus reservas.
   const loadPendingRequests = useCallback(async () => {
@@ -168,6 +178,17 @@ const CompanyPanel: React.FC = () => {
 
   const c = data.company;
 
+  const memberNotices = (
+    <MemberSetupNotices
+      members={data.members}
+      onConfigureServices={(memberId) => {
+        setTab('team');
+        // Lleva a su tarjeta, donde se le asignan los servicios.
+        setTimeout(() => document.getElementById(`member-${memberId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+      }}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-gray-50">
       <AppHeader title={c.commercial_name || 'Tu empresa'} rightSlot={<HelpButton onClick={() => setHelpOpen(true)} />}>
@@ -195,24 +216,23 @@ const CompanyPanel: React.FC = () => {
         <SuspendedProviderNotice />
         {/* QA-192: también en el panel de empresa (el dueño responde por su equipo). */}
         {tab === 'agenda' && <OpenIncidentsNotice userId={user?.id} />}
-        {/* Lo que le falta para aparecer a los clientes (dinámico: lo calcula el servidor). */}
         {tab === 'agenda' && activationPending && <ActivationResumeCard />}
-        {tab === 'agenda' && !activationPending && <ProviderSetupChecklist onNavigate={handleSetupNavigate} setup={setup} />}
-        {(tab === 'agenda' || tab === 'team') && (
-          <MemberSetupNotices
-            members={data.members}
-            onConfigureServices={(memberId) => {
-              setTab('team');
-              // Lleva a su tarjeta, donde se le asignan los servicios.
-              setTimeout(() => document.getElementById(`member-${memberId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-            }}
-          />
-        )}
+        {tab === 'team' && memberNotices}
         {tab === 'agenda' ? (
-          <CompanyAgenda pendingRequests={pendingRequests} onRefreshExtra={loadPendingRequests} />
+          // Lo diario primero (2026-12-22): solicitudes y calendario; debajo, lo que queda por configurar.
+          <>
+            <CompanyAgenda pendingRequests={pendingRequests} onRefreshExtra={loadPendingRequests} onReady={showGuideIfAsked} />
+            {memberNotices}
+            {!activationPending && (
+              <div ref={guideRef}>
+                <ProviderSetupChecklist onNavigate={handleSetupNavigate} setup={setup} />
+              </div>
+            )}
+          </>
         ) : tab === 'marketing' ? (
           <MarketingHub
             onCompleteAccount={() => {
+              guideAsked.current = true;
               setTab('agenda');
               window.scrollTo({ top: 0 });
             }}

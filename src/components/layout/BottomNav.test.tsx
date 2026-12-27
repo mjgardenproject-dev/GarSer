@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ role: null as string | null, isTeam: false }));
+const mocks = vi.hoisted(() => ({ role: null as string | null, toAnswer: 0 }));
 
 vi.mock('../../contexts/AccountContext', () => ({
   useAccount: () => ({ role: mocks.role, loading: false, refresh: vi.fn() }),
@@ -13,8 +13,7 @@ vi.mock('../../hooks/useUnreadChats', () => ({
   useUnreadChats: () => 0,
 }));
 
-// Modo del profesional (D31): en equipo su panel vive en /empresa.
-vi.mock('../../hooks/useProviderMode', () => ({ useProviderMode: () => ({ isTeam: mocks.isTeam }) }));
+vi.mock('../../hooks/usePendingAnswers', () => ({ usePendingAnswers: (enabled: boolean) => (enabled ? mocks.toAnswer : 0) }));
 
 import BottomNav from './BottomNav';
 
@@ -27,22 +26,14 @@ const renderNav = (path = '/') =>
 const active = () => screen.getAllByRole('button').filter((b) => b.getAttribute('data-active') === 'true').map((b) => b.textContent);
 
 describe('BottomNav', () => {
-  beforeEach(() => { mocks.isTeam = false; });
+  beforeEach(() => { mocks.toAnswer = 0; });
   afterEach(() => cleanup());
-
-  // Antes leía useAuth().profile, que no existe: el jardinero siempre veía «Inicio».
-  it('un jardinero ve «Panel»', () => {
-    mocks.role = 'gardener';
-    renderNav();
-    expect(screen.getByText('Panel')).toBeTruthy();
-    expect(screen.queryByText('Inicio')).toBeNull();
-  });
 
   it('un cliente ve «Inicio»', () => {
     mocks.role = 'client';
     renderNav();
     expect(screen.getByText('Inicio')).toBeTruthy();
-    expect(screen.queryByText('Panel')).toBeNull();
+    expect(screen.queryByText('Hoy')).toBeNull();
   });
 
   it('sin rol legible se trata como cliente', () => {
@@ -51,30 +42,23 @@ describe('BottomNav', () => {
     expect(screen.getByText('Inicio')).toBeTruthy();
   });
 
-  it('un profesional ve «Panel», «Reservas» y «Chat», con «Panel» marcado en /dashboard', () => {
+  it('un profesional tiene Hoy, Agenda, Chat y Mi negocio, y se marca dónde está', () => {
     mocks.role = 'gardener';
     renderNav('/dashboard');
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Panel', 'Reservas', 'Chat']);
-    expect(active()).toEqual(['Panel']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Hoy', 'Agenda', 'Chat', 'Mi negocio']);
+    expect(active()).toEqual(['Hoy']);
+    for (const [path, item] of [['/empresa', 'Hoy'], ['/bookings', 'Agenda'], ['/mi-negocio/servicios', 'Mi negocio'], ['/account', 'Mi negocio']]) {
+      cleanup();
+      renderNav(path);
+      expect(active()).toEqual([item]);
+    }
   });
 
-  it('con equipo, estando en su panel (/empresa y sus pantallas) «Panel» sigue marcado: el menú apunta a /dashboard, que redirige', () => {
+  it('«Hoy» lleva el número de lo que queda por contestar', () => {
     mocks.role = 'gardener';
-    mocks.isTeam = true;
-    renderNav('/empresa');
-    expect(active()).toEqual(['Panel']);
-    cleanup();
-    renderNav('/empresa/configuracion');
-    expect(active()).toEqual(['Panel']);
-  });
-
-  it('en modo individual /empresa no marca nada, y las demás pantallas marcan la suya', () => {
-    mocks.role = 'gardener';
-    renderNav('/empresa');
-    expect(active()).toEqual([]);
-    cleanup();
-    renderNav('/bookings');
-    expect(active()).toEqual(['Reservas']);
+    mocks.toAnswer = 2;
+    renderNav('/chat');
+    expect(screen.getByRole('button', { name: 'Hoy (2 por contestar)' })).toBeTruthy();
   });
 
   it('un empleado tiene su propia barra: Mi trabajo, Horario y Cuenta', () => {

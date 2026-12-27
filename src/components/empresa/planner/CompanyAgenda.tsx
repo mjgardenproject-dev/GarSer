@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Inbox, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import {
   cellDate, hourLabel, isTeamJob, rangeLabel, useCompanySchedule, workersOfJob,
   type CompanySchedule, type ScheduleJob, type ScheduleMember,
@@ -172,12 +171,7 @@ const ListView: React.FC<{ data: CompanySchedule; members: ScheduleMember[]; onO
   );
 };
 
-const CompanyAgenda: React.FC<{
-  pendingRequests: number | null;
-  onRefreshExtra?: () => unknown;
-  /** La agenda ya ha cargado (o ha fallado): su alto es el definitivo. */
-  onReady?: () => void;
-}> = ({ pendingRequests, onRefreshExtra, onReady }) => {
+const CompanyAgenda: React.FC = () => {
   const [density, setDensity] = useState<Density>('day');
   const [anchor, setAnchor] = useState(() => new Date());
   const [openJob, setOpenJob] = useState<ScheduleJob | null>(null);
@@ -188,14 +182,10 @@ const CompanyAgenda: React.FC<{
   const to = density === 'day' ? iso(anchor) : density === 'week' ? days[6] : iso(addDays(new Date(), 13));
   const { data, loading, error, refresh } = useCompanySchedule(from, to);
   const members = (data?.members || []).filter((m) => m.works);
-  useEffect(() => { if (!loading) onReady?.(); }, [loading, onReady]);
 
-  // R-03: «Actualizar» y recarga al volver a la app (agenda y solicitudes por aceptar). La agenda
-  // solo enseña el indicador de carga si aún no hay datos, así que no parpadea.
-  const refreshAll = useCallback(async () => {
-    await Promise.all([refresh(), onRefreshExtra?.()]);
-  }, [refresh, onRefreshExtra]);
-  useRefreshOnReturn(refreshAll, { enabled: !openJob });
+  // R-03: «Actualizar» y recarga al volver a la app. La agenda solo enseña el indicador de carga si aún no
+  // hay datos, así que no parpadea.
+  useRefreshOnReturn(refresh, { enabled: !openJob });
 
   const step = (dir: number) => setAnchor((d) => addDays(d, density === 'week' ? 7 * dir : dir));
   const title = density === 'day'
@@ -204,14 +194,6 @@ const CompanyAgenda: React.FC<{
 
   return (
     <div className="space-y-3">
-      {!!pendingRequests && (
-        <Link to="/empresa/solicitudes" className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <Inbox className="h-5 w-5 shrink-0" />
-          <span className="flex-1"><span className="font-semibold">{pendingRequests} {pendingRequests === 1 ? 'solicitud' : 'solicitudes'}</span> por responder</span>
-          <ChevronRight className="h-4 w-4" />
-        </Link>
-      )}
-
       <div className="flex items-center gap-2">
         <div role="tablist" aria-label="Vista" className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1">
           {([['day', 'Día'], ['week', 'Semana'], ['list', 'Lista']] as const).map(([key, label]) => (
@@ -219,7 +201,7 @@ const CompanyAgenda: React.FC<{
               className={`rounded-lg py-1.5 text-sm font-semibold ${density === key ? 'bg-white text-emerald-800 shadow-sm' : 'text-gray-600'}`}>{label}</button>
           ))}
         </div>
-        <RefreshButton onRefresh={refreshAll} />
+        <RefreshButton onRefresh={refresh} />
       </div>
 
       <div className="flex items-center justify-between gap-2">

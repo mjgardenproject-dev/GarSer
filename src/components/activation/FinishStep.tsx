@@ -94,7 +94,7 @@ const FinishStep: React.FC<Props> = ({ phase, firstName, summary, pending, provi
                   )}
                   <span>
                     {s.name}
-                    {!s.ready && <span className="text-gray-500"> · sin terminar (lo podrás configurar en «Mi perfil → Servicios»)</span>}
+                    {!s.ready && <span className="text-gray-500"> · sin terminar (lo podrás configurar en «Mi negocio → Servicios y precios»)</span>}
                   </span>
                 </li>
               ))}

@@ -11,7 +11,6 @@ import { workTitle, workWhen } from '../../components/gardener/WorkCards';
 import { ManualEntryWizard } from '../../components/booking/manual/ManualEntryWizard';
 import { useBookingRequests } from '../../hooks/useBookingRequests';
 import { useGoBack } from '../../hooks/useGoBack';
-import { useProviderMode } from '../../hooks/useProviderMode';
 import { formatEuro, gardenerAmountNote, getBookingAmounts } from '../../shared/bookingAmounts';
 import { MANUAL_ENTRY_STRINGS } from '../../shared/manualEntry/strings';
 import { MANUAL_ENTRY_SURVEYS, resolveManualServiceKey } from '../../shared/manualEntry/manualEntrySchema';
@@ -25,9 +24,7 @@ import { clientNotes } from '../../utils/clientNotes';
 
 const RequestPageContent: React.FC<{ id: string }> = ({ id }) => {
   const navigate = useNavigate();
-  const { isTeam } = useProviderMode();
-  const listPath = isTeam ? '/empresa/solicitudes' : '/dashboard?tab=requests';
-  const goBack = useGoBack(listPath);
+  const goBack = useGoBack('/dashboard');
   const { openConfirm, confirmDialog } = useConfirmDialog();
   const {
     requests, loading, loadFailed, responding, priceDrafts, setPriceDrafts, correctionFor, setCorrectionFor,

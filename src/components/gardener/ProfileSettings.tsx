@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProviderSetupStatus } from '../../hooks/useProviderSetupStatus';
 import { useProviderMode } from '../../hooks/useProviderMode';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { User, ArrowLeft } from 'lucide-react';
+import AppHeader from '../common/AppHeader';
+import { PROVIDER_PATHS } from '../../utils/providerPaths';
 import {
   Service,
   GardenerProfile,
@@ -22,7 +23,6 @@ import { useOwnPhytoLicenseStatus } from '../../hooks/useOwnPhytoLicenseStatus';
 import toast from 'react-hot-toast';
 import { TreePruningServiceConfig } from '../../types/treePruning';
 import UnsavedChangesModal from '../common/UnsavedChangesModal';
-import ProfileSidebar from './profile-tabs/ProfileSidebar';
 import PersonalTab from './profile-tabs/PersonalTab';
 import CoverageTab from './profile-tabs/CoverageTab';
 import ServicesTab from './profile-tabs/ServicesTab';
@@ -88,12 +88,22 @@ type FormData = yup.InferType<typeof schema>;
 
 interface ProfileSettingsProps {
   onBack?: () => void;
+  /** Cada apartado es su propia pantalla en «Mi negocio». */
+  section: ProfileSection;
 }
 
-const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
+export type ProfileSection = 'personal' | 'coverage' | 'services';
+const SECTION_TITLE: Record<ProfileSection, string> = {
+  personal: 'Perfil y carnet',
+  coverage: 'Zona de trabajo',
+  services: 'Servicios y precios',
+};
+
+const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack, section: activeTab }) => {
   const { user } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'personal';
+  const navigate = useNavigate();
+  // La posición se recuerda por apartado: la de uno no sirve para otro.
+  const scrollKey = `gardener_profile_scroll_pos_${activeTab}`;
 
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(false);
@@ -126,7 +136,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   const [dirtyServices, setDirtyServices] = useState<Record<string, boolean>>({});
   const [isRestoringScroll, setIsRestoringScroll] = useState(() => {
     // Start true only if we have a saved position
-    return !!localStorage.getItem('gardener_profile_scroll_pos');
+    return !!localStorage.getItem(scrollKey);
   });
   
   // Persist expanded service ID
@@ -142,7 +152,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   useEffect(() => {
       const handleScroll = () => {
           if (isRestoringScroll) return;
-          localStorage.setItem('gardener_profile_scroll_pos', window.scrollY.toString());
+          localStorage.setItem(scrollKey, window.scrollY.toString());
       };
 
       // Debounce scroll event slightly to avoid excessive writes
@@ -162,7 +172,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   // Restore scroll position after services are loaded
   useEffect(() => {
       if (services.length > 0) {
-          const savedScroll = localStorage.getItem('gardener_profile_scroll_pos');
+          const savedScroll = localStorage.getItem(scrollKey);
           if (savedScroll) {
               const scrollPos = parseInt(savedScroll, 10);
               
@@ -764,9 +774,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   // «Activado» de otro servicio, que un segundo toque desactivaba sin querer.
   const sortedServices = useMemo(() => [...services].sort((a, b) => a.name.localeCompare(b.name)), [services]);
 
-  const handleTabChange = (tab: string) => {
-    setSearchParams({ tab });
-  };
 
   const personalInitialData = useMemo(() => ({
     full_name: gardenerProfile?.full_name || '',
@@ -780,35 +787,15 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   }), [gardenerProfile?.address, gardenerProfile?.max_distance]);
 
   return (
+    <>
+    <AppHeader title={SECTION_TITLE[activeTab]} onBack={onBack} />
     <div
         className="max-w-full sm:max-w-3xl md:max-w-4xl mx-auto py-4 sm:p-6 lg:px-6 transition-opacity duration-300"
         style={{ opacity: isRestoringScroll ? 0 : 1 }}
     >
-      {onBack && (
-        <button
-          onClick={onBack}
-          className="mb-6 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg shadow-sm transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Volver al Panel
-        </button>
-      )}
-      
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center">
-          <User className="w-6 h-6 sm:w-8 sm:h-8 mr-3 text-green-600" />
-          Configuración del Perfil
-        </h2>
-      </div>
-
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Sidebar Navigation */}
-        <div className="md:w-64 flex-shrink-0">
-          <ProfileSidebar activeTab={activeTab} onTabChange={handleTabChange} />
-        </div>
-
+      <div>
         {/* Tab Content Area */}
-        <div className="flex-1 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
           <FormProvider {...methods}>
             <form onSubmit={handleSubmit((formData) => onSaveProfileInfo(formData), onError)}>
               {activeTab === 'personal' && (
@@ -867,7 +854,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                     savedQuoteConfigs={savedQuoteConfigs}
                     onSaveQuoteConfig={handleSaveQuoteConfig}
                     isTeam={isTeam}
-                    onGoToLicense={() => handleTabChange('personal')}
+                    onGoToLicense={() => navigate(PROVIDER_PATHS.profile)}
                   />
                 </div>
               )}
@@ -884,6 +871,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
         onCancel={() => setModalState({ isOpen: false, pendingServiceId: null, action: 'collapse' })}
       />
     </div>
+    </>
   );
 };
 

@@ -84,7 +84,7 @@ botones ya en producción.
 **Componente**: `src/components/common/AppHeader.tsx` (se crea en la Fase 1 del plan).
 
 Todas las pantallas internas con navegación propia (Mis Reservas, Mis Chats, Mi Cuenta,
-Gestión de Disponibilidad, y cualquier pantalla futura similar) usan este mismo header,
+Mi horario, y cualquier pantalla futura similar) usan este mismo header,
 para que la web se sienta unida:
 
 ```

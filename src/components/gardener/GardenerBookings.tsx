@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import AppHeader from '../common/AppHeader';
 import RefreshButton from '../common/RefreshButton';
@@ -14,8 +13,7 @@ import { JobCard } from './WorkCards';
 // Trabajos aceptados del profesional: primero los que quedan por hacer. Cada uno se abre en /trabajos/:id, donde
 // están el contacto, «He terminado», el cambio de precio al llegar y «Cancelar reserva» (2026-12-27).
 
-const GardenerBookings: React.FC = () => {
-  const navigate = useNavigate();
+const GardenerBookings: React.FC<{ title?: string; onBack?: () => void; children?: React.ReactNode }> = ({ title = 'Agenda', onBack, children }) => {
   const { jobs, loading, loadFailed, refresh, userId } = useGardenerJobs();
   const { isTeam } = useProviderMode();
   const workers = useBookingWorkers(jobs, { enabled: isTeam, myId: userId });
@@ -43,11 +41,12 @@ const GardenerBookings: React.FC = () => {
   return (
     <>
       <AppHeader
-        title="Mis reservas"
-        onBack={() => navigate('/dashboard')}
+        title={title}
+        onBack={onBack}
         rightSlot={<RefreshButton onRefresh={() => Promise.all([refresh(), loadPlans()])} />}
       />
       <main className="mx-auto w-full max-w-xl px-1 py-4">
+        {children}
         {plans.some((plan) => plan.status === 'active') && (
           <div className="mb-6"><MaintenancePlansSection plans={plans} onChanged={() => void loadPlans()} /></div>
         )}

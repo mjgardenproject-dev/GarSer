@@ -434,7 +434,7 @@ const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyF
   return (
     <div className="relative">
       <AppHeader
-        title={member ? `Horario de ${member.name}` : readOnly ? 'Mi horario' : 'Gestión de Disponibilidad'}
+        title={member ? `Horario de ${member.name}` : 'Mi horario'}
         onBack={onBack ? handleBack : undefined}
         backLabel="Salir"
       >

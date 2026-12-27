@@ -1,9 +1,14 @@
-// Qué entrada del menú está marcada como la actual.
-//
-// El panel de un profesional con equipo vive en /empresa (D31), pero el menú sigue ofreciendo «Panel»
-// (/dashboard, que redirige allí). Sin esta regla, estando en su propio panel no habría ninguna entrada
-// marcada.
-export function isNavItemActive(itemPath: string, pathname: string, isTeam: boolean): boolean {
+// Qué entrada del menú está marcada como la actual. Las pantallas de dentro marcan la entrada desde la que se
+// abren: sin esto, dentro de «Servicios y precios» el menú no diría dónde estás.
+const SECTIONS: Record<string, string[]> = {
+  // «Hoy»: con equipo vive en /empresa (D31), y el menú apunta a /dashboard, que redirige allí.
+  '/dashboard': ['/empresa', '/solicitudes'],
+  '/bookings': ['/trabajos', '/mi-horario'],
+  '/mi-negocio': ['/account', '/empresa/equipo'],
+};
+
+export function isNavItemActive(itemPath: string, pathname: string): boolean {
   if (pathname === itemPath) return true;
-  return isTeam && itemPath === '/dashboard' && (pathname === '/empresa' || pathname.startsWith('/empresa/'));
+  if (itemPath === '/mi-negocio' && pathname.startsWith('/mi-negocio/')) return true;
+  return (SECTIONS[itemPath] ?? []).some((path) => pathname === path || (path !== '/empresa' && pathname.startsWith(`${path}/`)));
 }

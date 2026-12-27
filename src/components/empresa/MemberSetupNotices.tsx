@@ -19,10 +19,13 @@ export function missingSetup(member: TeamMember): string[] {
   return missing;
 }
 
-const MemberSetupNotices: React.FC<{ members: TeamMember[]; onConfigureServices: (memberId: string) => void }> = ({
-  members,
-  onConfigureServices,
-}) => {
+const MemberSetupNotices: React.FC<{
+  members: TeamMember[];
+  /** En «Equipo»: bajar hasta la tarjeta de esa persona. */
+  onConfigureServices?: (memberId: string) => void;
+  /** Fuera de «Equipo»: la pantalla donde se le asignan los servicios. */
+  servicesPath?: string;
+}> = ({ members, onConfigureServices, servicesPath = '/mi-negocio/equipo' }) => {
   const pending = membersToSetUp(members);
   if (pending.length === 0) return null;
   return (
@@ -42,9 +45,9 @@ const MemberSetupNotices: React.FC<{ members: TeamMember[]; onConfigureServices:
                   <span className="font-semibold">{name}</span> ha aceptado tu solicitud de unirse a tu equipo. Configura su perfil para que pueda realizar servicios dentro de tu empresa.
                 </p>
                 <p className="mt-1 text-xs font-semibold text-amber-800">Le falta: {missing.join(' · ')}</p>
-                {needsSchedule ? (
+                {needsSchedule || !onConfigureServices ? (
                   <Link
-                    to={`/empresa/equipo/${m.member_id}/horario`}
+                    to={needsSchedule ? `/empresa/equipo/${m.member_id}/horario` : servicesPath}
                     className="mt-3 inline-flex min-h-11 max-w-full items-center break-words rounded-xl bg-emerald-700 px-4 py-2 text-left font-bold text-white hover:bg-emerald-800"
                   >
                     {label}

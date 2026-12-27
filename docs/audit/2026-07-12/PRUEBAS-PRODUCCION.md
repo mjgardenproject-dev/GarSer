@@ -2331,6 +2331,22 @@ Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
 - [ ] 62.7 Equipo: en la agenda, tocar un trabajo y «Ver el trabajo». «Repartir horas o cambiar la fecha» abre la hoja de siempre y guarda.
 - [ ] 62.8 «Mis reservas»: los trabajos por hacer salen primero; «Ver los terminados» enseña el resto.
 
+## Sección 63 — Menú único: Hoy, Agenda, Chat y Mi negocio (fase 2 · 2026-12-27)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 63.1 Autónomo: abajo hay cuatro pestañas (Hoy, Agenda, Chat, Mi negocio) y arriba ya no hay menú desplegable ni «Salir».
+- [ ] 63.2 «Hoy» con una solicitud por contestar: sale la primera, y la pestaña lleva el número. Al contestarla, el número baja.
+- [ ] 63.3 «Hoy» sin nada: «Todo al día», el próximo trabajo si lo hay y «Conseguir clientes».
+- [ ] 63.4 «Mi negocio»: abrir cada fila y volver con la flecha. Cambiar un precio y comprobar que se guarda; si se sale sin guardar, avisa.
+- [ ] 63.5 «Agenda → Mi horario»: cambiar un día y guardar.
+- [ ] 63.6 «Mi negocio → Cuenta y avisos → Cerrar sesión» cierra la sesión.
+- [ ] 63.7 Con la sesión cerrada, tocar «Ver la solicitud» en un correo antiguo: pide entrar y después abre «Solicitudes».
+- [ ] 63.8 Con la sesión abierta, tocar los botones de los correos antiguos (solicitud, servicios, carnet, equipo): cada uno abre su pantalla nueva.
+- [ ] 63.9 Equipo: «Hoy», «Agenda» con el calendario por persona, «Todos los trabajos» y «Mi negocio → Reparto de trabajos». Invitar a alguien y cambiar un servicio de una persona en «Equipo».
+- [ ] 63.10 El cliente y el empleado tienen el menú de siempre.
+- [ ] 63.11 En el ordenador, las mismas cuatro entradas están arriba.
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.
@@ -2373,6 +2389,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 14 vuelta 1 completa, y vuelta 2 correcta |
 | [ ] | Sección 61 verde — corregir precio al llegar (61.2 y 61.3 son bloqueantes: es dinero) |
 | [ ] | Sección 62 verde — pantallas «Solicitud» y «Trabajo» (62.4 y 62.6 son bloqueantes: aceptar y dinero) |
+| [ ] | Sección 63 verde — menú único (63.2, 63.7 y 63.8 son bloqueantes: contestar y enlaces de los correos) |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**

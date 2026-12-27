@@ -350,7 +350,7 @@ function soloLicenseStep(status: ProviderSetupStatus): SetupStep | null {
       ...base,
       state: renew ? 'warning' : 'todo',
       detail: `${renew ? 'Tu carnet ha caducado' : 'Falta tu carnet aprobado'}: sin él no recibes solicitudes de ${name}, tampoco para tratamientos ecológicos.`,
-      howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi perfil», pestaña «Personal».', 'GarSer la revisa y te avisa.'],
+      howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi negocio → Perfil y carnet».', 'GarSer la revisa y te avisa.'],
       cta: cta(renew ? 'Renovar carnet' : 'Subir carnet'),
     };
   }
@@ -370,7 +370,7 @@ function soloLicenseStep(status: ProviderSetupStatus): SetupStep | null {
         ...base,
         state: 'todo',
         detail: 'Súbelo para salir en los tratamientos con producto químico o herbicida. Sin él solo apareces en los ecológicos.',
-        howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi perfil», pestaña «Personal».', 'GarSer la revisa y te avisa.'],
+        howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi negocio → Perfil y carnet».', 'GarSer la revisa y te avisa.'],
         cta: cta('Subir carnet'),
       };
   }
@@ -386,7 +386,7 @@ function companyTeamStep(team: ProviderSetupTeam): SetupStep {
       title: 'Quién hace los trabajos',
       detail: `Activa «Yo también trabajo» o invita a tu equipo: sin nadie que trabaje no recibes reservas.${invites}`,
       state: 'todo',
-      howTo: ['Si tú también trabajas, activa «Yo también trabajo».', 'O invita a tu equipo por correo desde la pestaña «Equipo».'],
+      howTo: ['Si tú también trabajas, activa «Yo también trabajo».', 'O invita a tu equipo por correo desde «Mi negocio → Equipo».'],
       cta: { label: 'Ir a Equipo', target: { kind: 'team' } },
     };
   }
@@ -424,7 +424,7 @@ function companyServicesStep(status: ProviderSetupStatus, team: ProviderSetupTea
     detail: `Nadie de tu equipo hace ${joinNames(uncovered.map((s) => s.name))}. ${uncovered.length === 1 ? 'Asígnalo' : 'Asígnalos'} a alguien.${
       phytoNeedsLicense ? ' Los fitosanitarios necesitan a alguien con el carnet aprobado.' : ''
     }`,
-    howTo: ['Abre a cada persona en la pestaña «Equipo».', 'Marca los servicios que hace.'],
+    howTo: ['Abre a cada persona en «Mi negocio → Equipo».', 'Marca los servicios que hace.'],
     cta: { label: 'Asignar servicios', target: { kind: 'team' } },
   };
 }

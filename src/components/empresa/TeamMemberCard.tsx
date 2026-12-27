@@ -263,7 +263,7 @@ const TeamMemberCard: React.FC<Props> = ({ member, offeredServices, offersChemic
                       {needsLicense && (
                         <span className="block text-xs text-gray-500">
                           {isOwner
-                            ? 'Necesitas tu carnet fitosanitario aprobado. Súbelo en «Tu empresa».'
+                            ? 'Necesitas tu carnet fitosanitario aprobado. Súbelo en «Perfil y carnet».'
                             : 'Necesita su carnet fitosanitario aprobado: pídeselo o súbelo tú (abajo, en su ficha).'}
                         </span>
                       )}
@@ -292,7 +292,7 @@ const TeamMemberCard: React.FC<Props> = ({ member, offeredServices, offersChemic
             </button>
           )}
           {isOwner && member.counts_as_labour && (
-            <Link to="/empresa/horario" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <Link to="/mi-horario" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
               <CalendarClock className="h-4 w-4" /> Mi horario
             </Link>
           )}

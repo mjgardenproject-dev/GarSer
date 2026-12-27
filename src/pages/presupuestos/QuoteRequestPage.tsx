@@ -96,7 +96,7 @@ const QuoteRequestPage: React.FC = () => {
   });
 
   const isProvider = request ? request.viewer === 'provider' : isApprovedProfessional;
-  const providerRequests = isTeam ? '/empresa/solicitudes' : '/dashboard?tab=requests';
+  const providerRequests = '/solicitudes';
   const shell = (children: React.ReactNode, refresh = false) => (
     <div className="mx-auto max-w-full py-4 sm:max-w-xl">
       <div className="mb-4 flex items-center justify-between gap-3">

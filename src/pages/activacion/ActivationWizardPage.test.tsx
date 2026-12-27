@@ -104,7 +104,7 @@ describe('Activa tu cuenta (paquete 1.12)', () => {
     await open('welcome');
     expect(await screen.findByText('Tienes 2 solicitudes de reserva sin responder.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Verlas' }));
-    expect(mocks.navigate).toHaveBeenCalledWith('/dashboard?tab=requests');
+    expect(mocks.navigate).toHaveBeenCalledWith('/solicitudes');
     expect(sessionStorage.getItem('garser:activation:paused')).toBe('1');
   });
 

@@ -64,6 +64,8 @@ Va primero porque salva «Cancelar reserva» y no cambia el menú.
 - **Hecho cuando:** todo lo que se hacía desde las tarjetas antiguas se hace desde aquí, con las mismas llamadas al servidor.
 
 ### Fase 2 · Menú, «Hoy» y «Mi negocio»
+
+> **Hecha (2026-12-27), pendiente de fusionar.** Direcciones nuevas y antiguas en `src/utils/providerPaths.ts` (una prueba por enlace); pantallas en `src/pages/profesional/`. Pruebas en garser.es: sección 63. Sin tocar: algunos correos dicen aún «Mi perfil → Servicios» o «Mis reservas» en su texto (el botón sí abre la pantalla correcta); cambiarlos exige desplegar funciones.
 El cambio visible. Va junto: el menú sin sus pantallas dejaría cosas sin sitio.
 - **Menú:** 4 pestañas en `BottomNav`; las mismas arriba en ordenador (`Navbar`). Aviso con número en «Hoy» y «Chat». Cliente y empleado conservan el suyo.
 - **Hoy:** incidencias → un solo aviso de configuración → por contestar → trabajos de hoy → próximo. Estados: sin trabajos, cuenta sin terminar, en revisión, suspendida, cargando y error.

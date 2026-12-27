@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Copy, Download, Lightbulb, Loader2, Lock, MessageCircle, Share2 } from 'lucide-react';
+import { ArrowRight, Copy, Download, Lightbulb, Loader2, Lock, MessageCircle, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProviderSetupStatus } from '../../hooks/useProviderSetupStatus';
@@ -25,8 +25,6 @@ import { downloadFiles, logMarketingDownload } from '../../utils/marketing/expor
 // y la marca de GarSer. Lo que se descarga trae clientes que reservan con él… y da a conocer GarSer.
 
 interface Props {
-  /** Jardinero: volver al panel. La empresa lo tiene como pestaña y no lo necesita. */
-  onBack?: () => void;
   /** Lleva al apartado «Completa tu cuenta» (para poder descargar). */
   onCompleteAccount: () => void;
 }
@@ -51,7 +49,7 @@ const TIPS = [
   { title: 'Pide reseñas', text: 'Pide a tus clientes contentos que valoren el servicio: las reseñas salen en tus materiales.' },
 ];
 
-const MarketingHub: React.FC<Props> = ({ onBack, onCompleteAccount }) => {
+const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
   const { user } = useAuth();
   const { status, loading: statusLoading } = useProviderSetupStatus();
   const { profile, error: profileError } = useMarketingProfile(user?.id);
@@ -182,20 +180,10 @@ const MarketingHub: React.FC<Props> = ({ onBack, onCompleteAccount }) => {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8">
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-gray-700 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Volver al panel
-        </button>
-      )}
-
       <header className="rounded-2xl bg-[#0E3A22] p-5 text-white sm:p-7">
-        <h1 className="text-2xl font-bold sm:text-3xl">Marketing</h1>
+        <h2 className="text-2xl font-bold sm:text-3xl">Date a conocer</h2>
         <p className="mt-2 max-w-2xl text-base text-white/90">
-          Date a conocer y consigue más reservas. Todo lo que descargues lleva tu QR: quien lo escanea ve tu perfil y reserva {withYou} online.
+          Todo lo que descargues lleva tu QR: quien lo escanea ve tu perfil y reserva {withYou} online.
         </p>
         <p className="mt-2 text-sm font-semibold text-[#7BE36F]">{ownClientsLine(billingTerms)}</p>
       </header>

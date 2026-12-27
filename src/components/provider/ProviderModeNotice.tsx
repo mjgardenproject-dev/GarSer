@@ -74,8 +74,8 @@ const ProviderModeNotice: React.FC = () => {
           type="button"
           onClick={() => {
             close();
-            // «Ver mi equipo» lleva al panel de equipo; «Entendido» se queda donde estaba.
-            if (transition === 'to_team') navigate('/empresa');
+            // «Ver mi equipo» lleva a «Equipo»; «Entendido» se queda donde estaba.
+            if (transition === 'to_team') navigate('/mi-negocio/equipo');
           }}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 font-bold text-white shadow-lg shadow-emerald-700/20 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 [touch-action:manipulation]"
         >

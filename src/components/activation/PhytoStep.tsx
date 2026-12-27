@@ -34,7 +34,7 @@ const PhytoStep: React.FC<Props> = ({ savedConfig, licenseStatus, onSave, regist
       <p className="text-sm font-semibold text-emerald-800">Fitosanitarios</p>
       <h1 className="mt-1 text-2xl font-bold leading-tight text-gray-900">Tratamientos fitosanitarios</h1>
       <p className="mt-2 text-gray-700">
-        Primero, tu carnet de aplicador. Después, tus tarifas: es el mismo configurador que tendrás en «Mi perfil → Servicios».
+        Primero, tu carnet de aplicador. Después, tus tarifas: es el mismo configurador que tendrás en «Mi negocio → Servicios y precios».
       </p>
 
       <div className="mt-5" id="activation-license">

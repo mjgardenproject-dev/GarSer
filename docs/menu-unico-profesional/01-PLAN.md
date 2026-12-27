@@ -75,6 +75,8 @@ El cambio visible. Va junto: el menú sin sus pantallas dejaría cosas sin sitio
 - **Hecho cuando:** cada función antigua se alcanza en 3 toques o menos y todos los enlaces abren su sitio.
 
 ### Fase 3 · Agenda
+
+> **Hecha (2026-12-27), pendiente de fusionar.** Se hizo antes de recoger opiniones de profesionales: si piden cambios, van en la fase 5. Pruebas en garser.es: sección 64. El bloqueo rápido es solo de las horas propias; el horario de cada empleado se cambia en «Horarios», porque guardarlo le manda un correo.
 - **Por día:** semana arriba y trabajos del día. En equipo, filtro por persona sobre la agenda actual; la vista de horas por persona se conserva.
 - **Todas:** próximos y pasados, con los presupuestos y planes que hoy están en «Mis Reservas».
 - **Bloquear un hueco** con deshacer, usando el guardado actual del horario. «Mi horario» abre la pantalla completa.

@@ -2343,9 +2343,23 @@ Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
 - [ ] 63.6 «Mi negocio → Cuenta y avisos → Cerrar sesión» cierra la sesión.
 - [ ] 63.7 Con la sesión cerrada, tocar «Ver la solicitud» en un correo antiguo: pide entrar y después abre «Solicitudes».
 - [ ] 63.8 Con la sesión abierta, tocar los botones de los correos antiguos (solicitud, servicios, carnet, equipo): cada uno abre su pantalla nueva.
-- [ ] 63.9 Equipo: «Hoy», «Agenda» con el calendario por persona, «Todos los trabajos» y «Mi negocio → Reparto de trabajos». Invitar a alguien y cambiar un servicio de una persona en «Equipo».
+- [ ] 63.9 Equipo: «Hoy», «Agenda» con las horas por persona y «Mi negocio → Reparto de trabajos». Invitar a alguien y cambiar un servicio de una persona en «Equipo».
 - [ ] 63.10 El cliente y el empleado tienen el menú de siempre.
 - [ ] 63.11 En el ordenador, las mismas cuatro entradas están arriba.
+
+## Sección 64 — Agenda (menú único, fase 3 · 2026-12-27)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 64.1 Autónomo: arriba sale la semana, con un punto en los días con trabajo. Tocar un día enseña, por orden de hora, sus trabajos, las solicitudes por contestar y los huecos libres.
+- [ ] 64.2 «Bloquear» un hueco. Desde otra cuenta, como cliente, intentar reservar ese día: esas horas ya no salen.
+- [ ] 64.3 «Deshacer»: las horas vuelven a salirle al cliente.
+- [ ] 64.4 En un día con una reserva, bloquear los huecos de alrededor: la reserva sigue igual y el cliente no recibe nada.
+- [ ] 64.5 «Todas»: presupuestos, planes de mantenimiento, trabajos por hacer y «Ver los terminados».
+- [ ] 64.6 Abrir un trabajo de otra semana y volver: sigue en el mismo día.
+- [ ] 64.7 «Mi horario» abre la pantalla de siempre y guarda.
+- [ ] 64.8 Equipo: «Por día» y «Por semana» con las horas de cada persona; al elegir a una persona se ve solo lo suyo, también en «Todas». Tocar un trabajo abre la hoja para repartirlo.
+- [ ] 64.9 Equipo: el titular puede bloquear sus huecos; el horario de los demás se cambia en «Horarios».
 
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
@@ -2390,6 +2404,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 61 verde — corregir precio al llegar (61.2 y 61.3 son bloqueantes: es dinero) |
 | [ ] | Sección 62 verde — pantallas «Solicitud» y «Trabajo» (62.4 y 62.6 son bloqueantes: aceptar y dinero) |
 | [ ] | Sección 63 verde — menú único (63.2, 63.7 y 63.8 son bloqueantes: contestar y enlaces de los correos) |
+| [ ] | Sección 64 verde — Agenda (64.2 y 64.4 son bloqueantes: bloquear y respetar reservas) |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**

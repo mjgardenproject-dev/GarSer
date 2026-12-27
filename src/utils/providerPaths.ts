@@ -9,7 +9,6 @@ export const PROVIDER_PATHS = {
   today: '/dashboard',
   requests: '/solicitudes',
   agenda: '/bookings',
-  allJobs: '/bookings?ver=todos',
   schedule: '/mi-horario',
   business: BUSINESS,
   services: `${BUSINESS}/servicios`,

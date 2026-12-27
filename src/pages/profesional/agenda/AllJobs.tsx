@@ -1,20 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import AppHeader from '../common/AppHeader';
-import RefreshButton from '../common/RefreshButton';
-import { useGardenerJobs } from '../../hooks/useGardenerJobs';
-import { useProviderMode } from '../../hooks/useProviderMode';
-import { useBookingWorkers } from '../../hooks/useBookingWorkers';
-import MaintenancePlansSection from '../maintenance/MaintenancePlansSection';
-import { fetchMyMaintenancePlans, FREQUENCY_LABEL, type MaintenancePlan } from '../../utils/maintenancePlans';
-import { splitJobs } from '../../utils/jobGroups';
-import { JobCard } from './WorkCards';
+import type { useGardenerJobs } from '../../../hooks/useGardenerJobs';
+import { useProviderMode } from '../../../hooks/useProviderMode';
+import { useBookingWorkers } from '../../../hooks/useBookingWorkers';
+import MaintenancePlansSection from '../../../components/maintenance/MaintenancePlansSection';
+import { fetchMyMaintenancePlans, FREQUENCY_LABEL, type MaintenancePlan } from '../../../utils/maintenancePlans';
+import ProviderQuoteRequests from '../../../components/quotes/ProviderQuoteRequests';
+import { splitJobs } from '../../../utils/jobGroups';
+import { JobCard } from '../../../components/gardener/WorkCards';
 
-// Trabajos aceptados del profesional: primero los que quedan por hacer. Cada uno se abre en /trabajos/:id, donde
+// «Todas» en la Agenda: presupuestos, planes y trabajos aceptados, primero los que quedan por hacer. Cada uno se abre en /trabajos/:id, donde
 // están el contacto, «He terminado», el cambio de precio al llegar y «Cancelar reserva» (2026-12-27).
 
-const GardenerBookings: React.FC<{ title?: string; onBack?: () => void; children?: React.ReactNode }> = ({ title = 'Agenda', onBack, children }) => {
-  const { jobs, loading, loadFailed, refresh, userId } = useGardenerJobs();
+const AllJobs: React.FC<{
+  jobsState: ReturnType<typeof useGardenerJobs>;
+  /** Solo los trabajos de esta persona del equipo. */
+  personId?: string | null;
+  /** Cambia para volver a pedir presupuestos y planes («Actualizar»). */
+  refreshToken?: number;
+}> = ({ jobsState, personId, refreshToken = 0 }) => {
+  const { jobs, loading, loadFailed, refresh, userId } = jobsState;
   const { isTeam } = useProviderMode();
   const workers = useBookingWorkers(jobs, { enabled: isTeam, myId: userId });
   const [showPast, setShowPast] = useState(false);
@@ -28,7 +33,7 @@ const GardenerBookings: React.FC<{ title?: string; onBack?: () => void; children
       setPlans([]);
     }
   }, []);
-  useEffect(() => { if (userId) void loadPlans(); }, [userId, loadPlans]);
+  useEffect(() => { if (userId) void loadPlans(); }, [userId, loadPlans, refreshToken]);
 
   const planLabel = (job: object) => {
     const planId = (job as { maintenance_plan_id?: string | null }).maintenance_plan_id;
@@ -36,18 +41,12 @@ const GardenerBookings: React.FC<{ title?: string; onBack?: () => void; children
     const plan = plans.find((p) => p.id === planId);
     return `Plan de mantenimiento${plan ? ` · ${FREQUENCY_LABEL[plan.frequency].toLowerCase()}` : ''}`;
   };
-  const { upcoming, past } = splitJobs(jobs);
+  const { upcoming, past } = splitJobs(personId ? jobs.filter((job) => workers[job.id]?.people.some((p) => p.workerId === personId)) : jobs);
 
   return (
     <>
-      <AppHeader
-        title={title}
-        onBack={onBack}
-        rightSlot={<RefreshButton onRefresh={() => Promise.all([refresh(), loadPlans()])} />}
-      />
-      <main className="mx-auto w-full max-w-xl px-1 py-4">
-        {children}
-        {plans.some((plan) => plan.status === 'active') && (
+        {!personId && <ProviderQuoteRequests refreshToken={refreshToken} />}
+        {!personId && plans.some((plan) => plan.status === 'active') && (
           <div className="mb-6"><MaintenancePlansSection plans={plans} onChanged={() => void loadPlans()} /></div>
         )}
         {loading ? (
@@ -61,8 +60,8 @@ const GardenerBookings: React.FC<{ title?: string; onBack?: () => void; children
           <>
             {upcoming.length === 0 ? (
               <div className="py-10 text-center">
-                <p className="text-lg font-bold text-gray-900">No tienes trabajos por hacer</p>
-                <p className="mt-1 text-base text-gray-600">Aquí verás los que aceptes.</p>
+                <p className="text-lg font-bold text-gray-900">{personId ? 'No tiene trabajos por hacer' : 'No tienes trabajos por hacer'}</p>
+                {!personId && <p className="mt-1 text-base text-gray-600">Aquí verás los que aceptes.</p>}
               </div>
             ) : (
               <ul className="space-y-3">
@@ -88,9 +87,8 @@ const GardenerBookings: React.FC<{ title?: string; onBack?: () => void; children
             )}
           </>
         )}
-      </main>
     </>
   );
 };
 
-export default GardenerBookings;
+export default AllJobs;

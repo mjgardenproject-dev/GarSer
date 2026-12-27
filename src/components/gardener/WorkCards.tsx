@@ -33,7 +33,7 @@ export interface WorkRow extends BookingAmountsRow {
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-const startLabel = (row: WorkRow) =>
+export const startLabel = (row: WorkRow) =>
   row.start_time ? row.start_time.slice(0, 5) : row.start_hour != null ? `${String(row.start_hour).padStart(2, '0')}:00` : '';
 
 /** «Martes 29 de diciembre, 09:00 (3 h)» · «Del 5 al 9 de mayo». */

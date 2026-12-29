@@ -1,9 +1,8 @@
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { AlertCircle, AlertTriangle, Info } from 'lucide-react';
-import { deepEqual } from '../../utils/deepEqual';
 import { HedgePricingConfig, HedgeHeightBand } from '../../types';
 import { UnifiedNumericInput } from './UnifiedNumericInput';
+import PricingIntro from './PricingIntro';
+import SurchargesSection from './SurchargesSection';
 import { useManualSave, ManualSaveResult } from '../../hooks/useManualSave';
 import { getPrecioPorHora, getPricingMethod } from '../../utils/hourlyPricing';
 
@@ -120,7 +119,6 @@ interface Props {
 
 const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChange, onSave, registerSave, onDirtyChange }) => {
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
-  const [showGlobalInfo, setShowGlobalInfo] = useState(false);
   const [minimumPriceError, setMinimumPriceError] = useState(false);
 
   // Autoguardado espurio (transversal): esta normalización vivía en línea dentro del
@@ -309,7 +307,7 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
     height: HedgeHeightBand,
     options?: { inputId?: string; disabled?: boolean }
   ) => {
-    const val = Number(config.pricing_matrix?.[height] || 0);
+    const val = config.pricing_matrix?.[height];
     const hasError = validationErrors.includes(height);
     return (
       <div className="w-full">
@@ -332,101 +330,41 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-        <div className="flex items-center justify-between w-full mb-4">
-            <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-gray-900 text-lg flex items-center gap-2">Configuración de tarifas de Poda de setos (IVA incluido)</h3>
-                <div className="relative">
-                    <button 
-                        type="button"
-                        onClick={() => setShowGlobalInfo(!showGlobalInfo)}
-                        className="text-gray-400 hover:text-blue-500 transition-colors"
-                    >
-                        <Info className="w-5 h-5" />
-                    </button>
-                    {showGlobalInfo && (
-                        <>
-                            <div className="fixed inset-0 z-40 bg-black/20 md:hidden" onClick={() => setShowGlobalInfo(false)} />
-                            <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[90vw] max-w-xs p-6 bg-white rounded-xl shadow-xl border border-gray-100 text-sm text-gray-600 md:absolute md:top-8 md:left-0 md:translate-x-0 md:translate-y-0 md:w-64 md:p-4 md:shadow-lg md:border-blue-100 md:rounded-lg">
-                                <ul className="list-disc pl-4 space-y-2">
-                                    <li>El <strong>IVA está incluido</strong> en todos los precios mostrados.</li>
-                                    <li>El precio base se aplica por <strong>metro lineal (ml) solo por una cara</strong> del seto.</li>
-                                    <li>Si el seto se corta por ambos lados y por arriba, cuenta como caras adicionales.</li>
-                                    <li>Los modificadores se aplican sobre el subtotal final.</li>
-                                </ul>
-                            </div>
-                        </>
-                    )}
-                </div>
-            </div>
-        </div>
-      </div>
+      <PricingIntro>
+        <li>El <strong>IVA está incluido</strong> en todos los precios mostrados.</li>
+        <li>El precio base se aplica por <strong>metro lineal (ml) solo por una cara</strong> del seto.</li>
+        <li>Si el seto se corta por ambos lados y por arriba, cuenta como caras adicionales.</li>
+        <li>Los modificadores se aplican sobre el subtotal final.</li>
+      </PricingIntro>
 
-      <div className="mb-8">
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Precio mínimo</h4>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 pr-2">
-            <span className="text-sm font-medium text-gray-900 block">Importe mínimo del servicio</span>
-            <p className="text-xs text-gray-500 mt-1">Se aplica al final del cálculo del precio.</p>
-          </div>
-          <div className="w-full max-w-[7.5rem] shrink-0">
-            <UnifiedNumericInput
-              value={config.minimum_price}
-              autoSelect
-              onChange={handleMinimumPriceChange}
-              hasError={validationErrors.includes('minimum_price')}
-            />
-          </div>
-        </div>
-      </div>
 
-      <hr className="border-gray-200 my-8" />
-
-      <div className="mb-8">
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Activar columna 4-6m</h4>
-        <div className="flex items-start justify-between gap-3 bg-white p-4 border border-gray-200 rounded-xl shadow-sm">
-          <div>
-            <span className="text-sm font-medium text-gray-900 block">Setos de gran altura</span>
-            <p className="text-xs text-gray-500 mt-1">Solo si aceptas trabajos de setos altos.</p>
-          </div>
-          <button
-            type="button"
-            onClick={toggleSpecialist}
-            className={`h-11 min-h-[44px] px-4 rounded-lg text-xs font-semibold border ${config.specialist_enabled ? 'bg-emerald-700 text-white border-green-600' : 'bg-gray-100 text-gray-700 border-gray-200'}`}
-          >
-            {config.specialist_enabled ? 'Activado' : 'Desactivado'}
-          </button>
-        </div>
-      </div>
-
-      {/* Método de Cobro */}
       <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-8">
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4">Método de Cobro</h4>
+        <h4 className="text-lg font-bold text-gray-900 mb-4">¿Cómo quieres cobrar?</h4>
         <div className="grid grid-cols-2 gap-4">
           <button
             type="button"
             onClick={() => onChange({ ...config, pricing_method: 'per_quantity' })}
             className={`p-3 rounded-lg border-2 text-sm font-semibold transition-all ${
               pricingMethod === 'per_quantity'
-                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
             }`}
           >
-            Por Cantidad (€/ml)
+            Por cantidad (€/ml)
           </button>
           <button
             type="button"
             onClick={() => onChange({ ...config, pricing_method: 'per_hour' })}
             className={`p-3 rounded-lg border-2 text-sm font-semibold transition-all ${
               pricingMethod === 'per_hour'
-                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
             }`}
           >
-            Por Hora (€/h)
+            Por hora (€/h)
           </button>
         </div>
-        <p className="text-xs text-gray-500 mt-3">
+        <p className="text-sm text-gray-600 mt-3">
           {pricingMethod === 'per_hour' 
             ? 'El precio se calculará multiplicando las horas estimadas por tu tarifa horaria.' 
             : 'El precio se calculará usando tu matriz de precios por metro lineal.'}
@@ -436,12 +374,11 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
       {pricingMethod === 'per_hour' && (
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-3">
-            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Precio por hora</h4>
-            <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-full uppercase">Económico</span>
+            <h4 className="text-lg font-bold text-gray-900">Precio por hora</h4>
           </div>
           <div className="grid grid-cols-1 gap-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">precioPorHora (€/h)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Precio por hora (€/h)</label>
               <div className="w-full sm:w-[7.5rem]">
                 <UnifiedNumericInput
                   value={config.precioPorHora}
@@ -451,17 +388,54 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
                   hasError={validationErrors.includes('precioPorHora')}
                 />
               </div>
-              <p className="text-[10px] text-gray-500 mt-1">Tarifa económica aplicada a las horas estimadas del trabajo.</p>
+              <p className="text-sm text-gray-600 mt-1">Tarifa económica aplicada a las horas estimadas del trabajo.</p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Velocidad de trabajo (Obligatorio) */}
+      <div className="mb-8">
+        <h4 className="text-lg font-bold text-gray-900 mb-3">Setos de 4 a 6 m</h4>
+        <div className="flex items-start justify-between gap-3 bg-white p-4 border border-gray-200 rounded-xl shadow-sm">
+          <div>
+            <span className="text-sm font-medium text-gray-900 block">Setos de gran altura</span>
+            <p className="text-sm text-gray-600 mt-1">Solo si aceptas trabajos de setos altos.</p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleSpecialist}
+            className={`h-11 min-h-[44px] px-4 rounded-lg text-sm font-semibold border ${config.specialist_enabled ? 'bg-emerald-700 text-white border-green-600' : 'bg-gray-100 text-gray-700 border-gray-200'}`}
+          >
+            {config.specialist_enabled ? 'Activado' : 'Desactivado'}
+          </button>
+        </div>
+      </div>
+
+      {pricingMethod === 'per_quantity' && (
+          <div>
+            <h4 className="text-lg font-bold text-gray-900 mb-3">Tarifas por metro lineal</h4>
+            <div className="p-3 md:p-4">
+              <div className="flex w-full gap-2 md:gap-4">
+                {activeHeightBands.map((height) => {
+                  const rowKey = height;
+                  const hasError = validationErrors.includes(rowKey);
+                  return (
+                    <div key={rowKey} className="flex-1 flex flex-col min-w-0">
+                      <label className="text-sm font-semibold text-gray-700 mb-2 text-center truncate">{height}</label>
+                      {renderPriceInput(height, { inputId: rowKey })}
+                      {hasError && <p className="text-sm text-red-600 mt-1 text-center leading-tight">Completa</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+      )}
+
+
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Velocidad de trabajo</h4>
-          <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded-full uppercase">Obligatorio</span>
+          <h4 className="text-lg font-bold text-gray-900">Velocidad de trabajo</h4>
         </div>
         <div className="space-y-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
           <div>
@@ -469,7 +443,7 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {activeHeightBands.map((band) => (
                 <div key={band} className="min-w-0">
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">{band}</label>
+                  <label className="block text-sm font-bold text-gray-600 mb-1">{band}</label>
                   <UnifiedNumericInput
                     value={config.yield_ml_per_hour?.[band]}
                     autoSelect
@@ -488,17 +462,17 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
                 </div>
               ))}
             </div>
-            <p className="text-[10px] text-gray-500 mt-2">¿Cuántos metros lineales por cara puedes cortar en una hora para cada altura?</p>
+            <p className="text-sm text-gray-600 mt-2">¿Cuántos metros lineales por cara puedes cortar en una hora para cada altura?</p>
           </div>
 
           {pricingMethod === 'per_hour' && getPrecioPorHora(config) > 0 && (
             <div className="p-3 bg-blue-50 rounded-lg border border-dashed border-blue-200">
-              <p className="text-xs font-semibold text-blue-800 mb-2 uppercase">Precios unitarios equivalentes (€/ml):</p>
+              <p className="text-sm font-semibold text-blue-800 mb-2">Precios unitarios equivalentes (€/ml):</p>
               <div className="grid grid-cols-3 gap-2">
                 {activeHeightBands.map(band => {
                   const y = config.yield_ml_per_hour?.[band];
                   return (
-                    <div key={band} className="text-[11px] text-blue-700">
+                    <div key={band} className="text-sm text-blue-700">
                       <span className="font-medium">{band}:</span> {y && y > 0 ? (getPrecioPorHora(config) / y).toFixed(2) : '--'}€
                     </div>
                   );
@@ -509,54 +483,50 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
         </div>
       </div>
 
-      <hr className="border-gray-200 my-8" />
-
-      {pricingMethod === 'per_quantity' && (
-        <>
-          <div>
-            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Tarifas por metro lineal (Precio Fijo)</h4>
-            <div className="p-3 md:p-4">
-              <div className="flex w-full gap-2 md:gap-4">
-                {activeHeightBands.map((height) => {
-                  const rowKey = height;
-                  const hasError = validationErrors.includes(rowKey);
-                  return (
-                    <div key={rowKey} className="flex-1 flex flex-col min-w-0">
-                      <label className="text-xs font-semibold text-gray-700 mb-2 text-center truncate">{height}</label>
-                      {renderPriceInput(height, { inputId: rowKey })}
-                      {hasError && <p className="text-[10px] text-red-600 mt-1 text-center leading-tight">Completa</p>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+      <div className="mb-8">
+        <h4 className="text-lg font-bold text-gray-900 mb-3">Precio mínimo</h4>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 pr-2">
+            <span className="text-sm font-medium text-gray-900 block">Importe mínimo del servicio</span>
+            <p className="text-sm text-gray-600 mt-1">Se aplica al final del cálculo del precio.</p>
           </div>
-          <hr className="border-gray-200 my-8" />
-        </>
-      )}
+          <div className="w-full max-w-[7.5rem] shrink-0">
+            <UnifiedNumericInput
+              value={config.minimum_price}
+              autoSelect
+              onChange={handleMinimumPriceChange}
+              hasError={validationErrors.includes('minimum_price')}
+            />
+          </div>
+        </div>
+      </div>
 
+      <SurchargesSection
+        values={[config.condition_surcharges?.media, config.condition_surcharges?.alta, config.waste_removal?.percentage]}
+        missing={validationErrors.filter((id) => ['media', 'alta', 'waste_removal'].includes(id)).length}
+      >
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
         <div>
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Suplemento por Dificultad de Corte</h4>
-          <p className="text-xs text-gray-500 mt-1 mb-4">Recargo único global sobre el subtotal de metros según la dificultad.</p>
+          <h4 className="text-lg font-bold text-gray-900 mb-3">Suplemento por Dificultad de Corte</h4>
+          <p className="text-sm text-gray-600 mt-1 mb-4">Recargo único global sobre el subtotal de metros según la dificultad.</p>
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="block text-sm font-medium text-gray-900">Normal</span>
-                <span className="text-xs text-gray-500">Seto plano, conserva forma, brotes nuevos.</span>
+                <span className="text-sm text-gray-600">Seto plano, conserva forma, brotes nuevos.</span>
               </div>
               <span className="text-sm font-medium text-green-600 bg-green-50 px-3 py-1 rounded-full shrink-0 whitespace-nowrap">Sin recargo</span>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex-1 pr-4">
                 <span className="block text-sm font-medium text-gray-900">Media</span>
-                <span className="text-xs text-gray-500">Pérdida de geometría, esfuerzo extra para líneas rectas.</span>
+                <span className="text-sm text-gray-600">Pérdida de geometría, esfuerzo extra para líneas rectas.</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-gray-400 font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
-                    value={config.condition_surcharges?.media || 0}
+                    value={config.condition_surcharges?.media}
                     autoSelect
                     onChange={(val) => handleSurchargeChange('media', val)}
                     suffix="%"
@@ -568,13 +538,13 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
             <div className="flex items-center justify-between gap-3">
               <div className="flex-1 pr-4">
                 <span className="block text-sm font-medium text-gray-900">Alta</span>
-                <span className="text-xs text-gray-500">Crecimiento descontrolado, ramas muy gruesas, uso de herramientas pesadas.</span>
+                <span className="text-sm text-gray-600">Crecimiento descontrolado, ramas muy gruesas, uso de herramientas pesadas.</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-gray-400 font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
-                    value={config.condition_surcharges?.alta || 0}
+                    value={config.condition_surcharges?.alta}
                     autoSelect
                     onChange={(val) => handleSurchargeChange('alta', val)}
                     suffix="%"
@@ -587,15 +557,15 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
         </div>
 
         <div>
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Gestión de Residuos</h4>
-          <p className="text-xs text-gray-500 mt-1 mb-4">Recargo opcional si el cliente solicita la retirada de restos.</p>
+          <h4 className="text-lg font-bold text-gray-900 mb-3">Gestión de Residuos</h4>
+          <p className="text-sm text-gray-600 mt-1 mb-4">Recargo opcional si el cliente solicita la retirada de restos.</p>
           <div className="flex items-center justify-between gap-3">
             <span className="min-w-0 text-sm font-medium text-gray-900">Recargo por retirada</span>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-gray-400 font-medium">+</span>
               <div className="w-[6.5rem]">
                 <UnifiedNumericInput
-                  value={config.waste_removal?.percentage || 0}
+                  value={config.waste_removal?.percentage}
                   autoSelect
                   onChange={handleWasteChange}
                   suffix="%"
@@ -606,7 +576,7 @@ const HedgePricingConfigurator: React.FC<Props> = ({ value, initialConfig, onCha
           </div>
         </div>
       </div>
-
+      </SurchargesSection>
     </div>
   );
 };

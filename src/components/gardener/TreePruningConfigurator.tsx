@@ -1,7 +1,9 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
-import { Trash2, Info } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { TreePruningServiceConfig } from '../../types/treePruning';
 import { UnifiedNumericInput } from './UnifiedNumericInput';
+import PricingIntro from './PricingIntro';
+import SurchargesSection from './SurchargesSection';
 import { useManualSave, ManualSaveResult } from '../../hooks/useManualSave';
 
 const getVal = (v: any) => (v === undefined || v === null || v === '') ? ('' as any) : Number(v);
@@ -17,7 +19,6 @@ interface Props {
 }
 
 export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig, onChange, onSave, registerSave, onDirtyChange }) => {
-  const [showGlobalInfo, setShowGlobalInfo] = useState(false);
   const hasLargeBandConfigured = (cfg?: TreePruningServiceConfig) =>
     cfg?.estructural?.large !== undefined ||
     cfg?.formacion?.large !== undefined ||
@@ -205,7 +206,7 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
 
   const renderEuroInput = (id: string, valueNum: number | undefined, onValueChange: (num: number) => void) => {
     return (
-      <div className="w-full sm:w-[7.5rem] mt-2 sm:mt-0">
+      <div className="w-[7.5rem] shrink-0">
         <UnifiedNumericInput
           value={valueNum}
           autoSelect
@@ -218,9 +219,9 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
 
   const renderPercentageInput = (id: string, valueNum: number, onValueChange: (num: number) => void) => {
     return (
-      <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto mt-2 sm:mt-0">
-        <span className="text-gray-400 text-sm font-medium hidden sm:inline">+</span>
-        <div className="w-full sm:w-[6.5rem]">
+      <div className="flex items-center gap-2 shrink-0">
+        <span className="text-gray-600 text-sm font-medium">+</span>
+        <div className="w-[6.5rem]">
           <UnifiedNumericInput
             value={valueNum}
             autoSelect
@@ -235,69 +236,116 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
 
   return (
     <div className="space-y-8">
-      {/* Header Info */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-8">
-        <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-gray-900 text-lg flex items-center gap-2">
-                    Configuración de tarifas de Poda de árboles (IVA incluido)
-                </h3>
-                <div className="relative">
+      <PricingIntro>
+        <li>Precios por unidad según el tipo de poda y tamaño del árbol.</li>
+        <li>La poda <strong>Formación</strong> es para árboles jóvenes o mantenimiento ligero.</li>
+        <li>La poda <strong>Estructural</strong> es para árboles grandes, ramas pesadas o saneamiento profundo.</li>
+        <li>El <strong>IVA está incluido</strong> en todos los precios.</li>
+      </PricingIntro>
+
+      <div>
+        {/* 1. Tipos de poda */}
+            <div className="space-y-8">
+              <div>
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 mb-6">
+                  <h4 className="text-lg font-bold text-gray-900">Precio por árbol</h4>
+                  
+                  {!showLargeOption ? (
                     <button 
-                        type="button"
-                        onClick={() => setShowGlobalInfo(!showGlobalInfo)}
-                        className="text-gray-400 hover:text-blue-500 transition-colors"
+                      type="button"
+                      onClick={handleShowLargeOption}
+                      className="w-full md:w-auto mt-2 md:mt-0 text-sm font-semibold text-green-700 bg-green-50 px-4 py-2.5 rounded-lg hover:bg-green-100 transition-colors border border-green-200/60"
                     >
-                        <Info className="w-5 h-5" />
+                      + Añadir árboles grandes
                     </button>
-                    {showGlobalInfo && (
-                        <>
-                            <div className="fixed inset-0 z-40 bg-black/20 md:hidden" onClick={() => setShowGlobalInfo(false)} />
-                            <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[90vw] max-w-xs p-6 bg-white rounded-xl shadow-xl border border-gray-100 text-sm text-gray-600 md:absolute md:top-8 md:left-0 md:translate-x-0 md:translate-y-0 md:w-64 md:p-4 md:shadow-lg md:border-blue-100 md:rounded-lg">
-                                <ul className="list-disc pl-4 space-y-2">
-                                    <li>Precios por unidad según el tipo de poda y tamaño del árbol.</li>
-                                    <li>La poda <strong>Formación</strong> es para árboles jóvenes o mantenimiento ligero.</li>
-                                    <li>La poda <strong>Estructural</strong> es para árboles grandes, ramas pesadas o saneamiento profundo.</li>
-                                    <li>El <strong>IVA está incluido</strong> en todos los precios.</li>
-                                </ul>
-                            </div>
-                        </>
-                    )}
+                  ) : (
+                    <button 
+                      type="button"
+                      onClick={handleRemoveLargeOption}
+                      className="w-full md:w-auto mt-2 md:mt-0 justify-center text-sm font-semibold text-red-600 bg-red-50 px-4 py-2.5 rounded-lg hover:bg-red-100 transition-colors flex items-center gap-1 border border-red-200/60"
+                    >
+                      <Trash2 className="w-4 h-4" /> Quitar árboles grandes
+                    </button>
+                  )}
                 </div>
+
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                  {/* Formación */}
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-900 mb-3">Poda de formación</h4>
+                    <p className="text-sm text-gray-600 mt-1 mb-4">Guía el crecimiento para dar forma, ideal en árboles jóvenes.</p>
+                    
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="block text-sm font-medium text-gray-900">0m - 3m (Pequeño)</span>
+                        </div>
+                        {renderEuroInput('formacion.small', config.formacion.small, (v) => handleBandChange('formacion', 'small', v))}
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="block text-sm font-medium text-gray-900">3m - 5m (Mediano)</span>
+                        </div>
+                        {renderEuroInput('formacion.medium', config.formacion.medium, (v) => handleBandChange('formacion', 'medium', v))}
+                      </div>
+                      {showLargeOption && (
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="block text-sm font-medium text-gray-900">5m - 9m (Grande)</span>
+                          </div>
+                          {renderEuroInput('formacion.large', config.formacion.large, (v) => handleBandChange('formacion', 'large', v))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Estructural */}
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-900 mb-3">Poda estructural</h4>
+                    <p className="text-sm text-gray-600 mt-1 mb-4">Elimina ramas dañadas o peligrosas y mejora la estructura del árbol.</p>
+                    
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="block text-sm font-medium text-gray-900">0m - 3m (Pequeño)</span>
+                        </div>
+                        {renderEuroInput('estructural.small', config.estructural.small, (v) => handleBandChange('estructural', 'small', v))}
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="block text-sm font-medium text-gray-900">3m - 5m (Mediano)</span>
+                        </div>
+                        {renderEuroInput('estructural.medium', config.estructural.medium, (v) => handleBandChange('estructural', 'medium', v))}
+                      </div>
+                      {showLargeOption && (
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="block text-sm font-medium text-gray-900">5m - 9m (Grande)</span>
+                          </div>
+                          {renderEuroInput('estructural.large', config.estructural.large, (v) => handleBandChange('estructural', 'large', v))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-        </div>
       </div>
 
-      <div className="mb-8">
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Precio mínimo</h4>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between">
-          <div className="pr-2">
-            <span className="text-sm font-medium text-gray-900 block">Importe mínimo del servicio</span>
-            <p className="text-xs text-gray-500 mt-1">Se aplica al final del cálculo del precio.</p>
-          </div>
-          <div className="w-full sm:w-[7.5rem] mt-3 sm:mt-0">
-            {renderEuroInput('minimumPrice', config.minimumPrice, (v) => updateConfig({ minimumPrice: v }))}
-          </div>
-        </div>
-      </div>
 
-      <hr className="border-gray-200 my-8" />
-
-      {/* Velocidad de trabajo (Obligatorio) */}
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Velocidad de trabajo</h4>
-          <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded-full uppercase">Obligatorio</span>
+          <h4 className="text-lg font-bold text-gray-900">Velocidad de trabajo</h4>
         </div>
         
         <div className="space-y-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
             <div>
-              <h5 className="text-xs font-bold text-gray-400 uppercase mb-3">Velocidad de trabajo Poda Formación (arb/h)</h5>
+              <h5 className="text-sm font-bold text-gray-600 mb-3">Poda de formación (árboles por hora)</h5>
               <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-gray-600">Pequeño</span>
-                  <div className="w-full sm:w-[7.5rem] mt-2 sm:mt-0">
+                  <div className="w-[7.5rem] shrink-0">
                     <UnifiedNumericInput
                       value={config.yield_units_per_hour?.formacion?.small}
                       suffix="arb/h"
@@ -311,9 +359,9 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
                     />
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-gray-600">Mediano</span>
-                  <div className="w-full sm:w-[7.5rem] mt-2 sm:mt-0">
+                  <div className="w-[7.5rem] shrink-0">
                     <UnifiedNumericInput
                       value={config.yield_units_per_hour?.formacion?.medium}
                       suffix="arb/h"
@@ -328,9 +376,9 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
                   </div>
                 </div>
                 {showLargeOption && (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-sm text-gray-600">Grande</span>
-                    <div className="w-full sm:w-[7.5rem] mt-2 sm:mt-0">
+                    <div className="w-[7.5rem] shrink-0">
                       <UnifiedNumericInput
                         value={config.yield_units_per_hour?.formacion?.large}
                         suffix="arb/h"
@@ -348,11 +396,11 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
               </div>
             </div>
             <div>
-              <h5 className="text-xs font-bold text-gray-400 uppercase mb-3">Velocidad de trabajo Poda Estructural (arb/h)</h5>
+              <h5 className="text-sm font-bold text-gray-600 mb-3">Poda estructural (árboles por hora)</h5>
               <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-gray-600">Pequeño</span>
-                  <div className="w-full sm:w-[7.5rem] mt-2 sm:mt-0">
+                  <div className="w-[7.5rem] shrink-0">
                     <UnifiedNumericInput
                       value={config.yield_units_per_hour?.estructural?.small}
                       suffix="arb/h"
@@ -366,9 +414,9 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
                     />
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-gray-600">Mediano</span>
-                  <div className="w-full sm:w-[7.5rem] mt-2 sm:mt-0">
+                  <div className="w-[7.5rem] shrink-0">
                     <UnifiedNumericInput
                       value={config.yield_units_per_hour?.estructural?.medium}
                       suffix="arb/h"
@@ -383,9 +431,9 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
                   </div>
                 </div>
                 {showLargeOption && (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-sm text-gray-600">Grande</span>
-                    <div className="w-full sm:w-[7.5rem] mt-2 sm:mt-0">
+                    <div className="w-[7.5rem] shrink-0">
                       <UnifiedNumericInput
                         value={config.yield_units_per_hour?.estructural?.large}
                         suffix="arb/h"
@@ -403,128 +451,51 @@ export const TreePruningConfigurator: React.FC<Props> = ({ value, initialConfig,
               </div>
             </div>
           </div>
-          <p className="text-xs text-gray-500 mt-2 italic">
+          <p className="text-sm text-gray-600 mt-2 italic">
             Configura cuántos árboles puedes podar por hora. Este valor se utiliza para calcular la duración estimada del servicio y gestionar tu calendario.
           </p>
         </div>
       </div>
 
-      <hr className="border-gray-200 my-8" />
-
-      <div>
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Tarifas por unidad (Precio Fijo)</h4>
-        {/* 1. Tipos de poda */}
-            <div className="space-y-8">
-              <div>
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 mb-6">
-                  <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Tarifas por tipo de poda (€/unidad)</h4>
-                  
-                  {!showLargeOption ? (
-                    <button 
-                      type="button"
-                      onClick={handleShowLargeOption}
-                      className="w-full md:w-auto mt-2 md:mt-0 text-xs font-semibold text-green-700 bg-green-50 px-4 py-2.5 rounded-lg hover:bg-green-100 transition-colors border border-green-200/60"
-                    >
-                      + Añadir árboles grandes
-                    </button>
-                  ) : (
-                    <button 
-                      type="button"
-                      onClick={handleRemoveLargeOption}
-                      className="w-full md:w-auto mt-2 md:mt-0 justify-center text-xs font-semibold text-red-600 bg-red-50 px-4 py-2.5 rounded-lg hover:bg-red-100 transition-colors flex items-center gap-1 border border-red-200/60"
-                    >
-                      <Trash2 className="w-4 h-4" /> Quitar árboles grandes
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-                  {/* Formación */}
-                  <div>
-                    <h4 className="text-sm font-bold text-gray-900 mb-3">Poda de formación</h4>
-                    <p className="text-xs text-gray-500 mt-1 mb-4">Guía el crecimiento para dar forma, ideal en árboles jóvenes.</p>
-                    
-                    <div className="space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between">
-                        <div className="min-w-0">
-                          <span className="block text-sm font-medium text-gray-900">0m - 3m (Pequeño)</span>
-                        </div>
-                        {renderEuroInput('formacion.small', config.formacion.small, (v) => handleBandChange('formacion', 'small', v))}
-                      </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between">
-                        <div className="min-w-0">
-                          <span className="block text-sm font-medium text-gray-900">3m - 5m (Mediano)</span>
-                        </div>
-                        {renderEuroInput('formacion.medium', config.formacion.medium, (v) => handleBandChange('formacion', 'medium', v))}
-                      </div>
-                      {showLargeOption && (
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between">
-                          <div className="min-w-0">
-                            <span className="block text-sm font-medium text-gray-900">5m - 9m (Grande)</span>
-                          </div>
-                          {renderEuroInput('formacion.large', config.formacion.large, (v) => handleBandChange('formacion', 'large', v))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Estructural */}
-                  <div>
-                    <h4 className="text-sm font-bold text-gray-900 mb-3">Poda estructural</h4>
-                    <p className="text-xs text-gray-500 mt-1 mb-4">Elimina ramas dañadas o peligrosas y mejora la estructura del árbol.</p>
-                    
-                    <div className="space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between">
-                        <div className="min-w-0">
-                          <span className="block text-sm font-medium text-gray-900">0m - 3m (Pequeño)</span>
-                        </div>
-                        {renderEuroInput('estructural.small', config.estructural.small, (v) => handleBandChange('estructural', 'small', v))}
-                      </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between">
-                        <div className="min-w-0">
-                          <span className="block text-sm font-medium text-gray-900">3m - 5m (Mediano)</span>
-                        </div>
-                        {renderEuroInput('estructural.medium', config.estructural.medium, (v) => handleBandChange('estructural', 'medium', v))}
-                      </div>
-                      {showLargeOption && (
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between">
-                          <div className="min-w-0">
-                            <span className="block text-sm font-medium text-gray-900">5m - 9m (Grande)</span>
-                          </div>
-                          {renderEuroInput('estructural.large', config.estructural.large, (v) => handleBandChange('estructural', 'large', v))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+      <div className="mb-8">
+        <h4 className="text-lg font-bold text-gray-900 mb-3">Precio mínimo</h4>
+        <div className="flex items-center justify-between gap-3">
+          <div className="pr-2">
+            <span className="text-sm font-medium text-gray-900 block">Importe mínimo del servicio</span>
+            <p className="text-sm text-gray-600 mt-1">Se aplica al final del cálculo del precio.</p>
+          </div>
+          <div className="shrink-0">
+            {renderEuroInput('minimumPrice', config.minimumPrice, (v) => updateConfig({ minimumPrice: v }))}
+          </div>
+        </div>
       </div>
-      <hr className="border-gray-200 my-8" />
 
-      {/* Suplementos */}
+      <SurchargesSection
+        values={[config.difficultyIncrease, config.wasteRemovalMultiplier]}
+        missing={validationErrors.filter((id) => ['difficultyIncrease', 'wasteRemovalMultiplier'].includes(id)).length}
+      >
       <div>
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Suplementos Adicionales</h4>
+        <h4 className="text-lg font-bold text-gray-900 mb-3">Suplementos Adicionales</h4>
         
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="block text-sm font-medium text-gray-900">Dificultad Alta</span>
-              <span className="text-xs text-gray-500 block mt-1">Se aplica cuando el cliente confirma que el acceso al árbol es difícil (cercano a cables, en pendiente, obstáculos). Aplica a cualquier tamaño, incluidos los árboles de 0-3m.</span>
+              <span className="text-sm text-gray-600 block mt-1">Se aplica cuando el cliente confirma que el acceso al árbol es difícil (cercano a cables, en pendiente, obstáculos). Aplica a cualquier tamaño, incluidos los árboles de 0-3m.</span>
             </div>
             {renderPercentageInput('difficultyIncrease', config.difficultyIncrease, (v) => updateConfig({ difficultyIncrease: v }))}
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="block text-sm font-medium text-gray-900">Retirada de restos verdes</span>
-              <span className="text-xs text-gray-500 block mt-1">Recogida y gestión de los restos de la poda.</span>
+              <span className="text-sm text-gray-600 block mt-1">Recogida y gestión de los restos de la poda.</span>
             </div>
             {renderPercentageInput('wasteRemovalMultiplier', config.wasteRemovalMultiplier, (v) => updateConfig({ wasteRemovalMultiplier: v }))}
           </div>
         </div>
       </div>
-
+      </SurchargesSection>
     </div>
   );
 };

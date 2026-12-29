@@ -39,12 +39,12 @@ const MaxCrewCard: React.FC<{ value: number; onChanged: () => void }> = ({ value
         </div>
         <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Personas a la vez">
           <button type="button" aria-label="Una persona menos" disabled={saving || value <= 1} onClick={() => void save(value - 1)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40">
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40">
             <Minus className="h-4 w-4" />
           </button>
           <span className="w-7 text-center text-lg font-bold tabular-nums text-gray-900" aria-live="polite">{value}</span>
           <button type="button" aria-label="Una persona más" disabled={saving || value >= MAX} onClick={() => void save(value + 1)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40">
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-700 disabled:opacity-40">
             <Plus className="h-4 w-4" />
           </button>
         </div>

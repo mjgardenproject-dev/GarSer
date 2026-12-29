@@ -2361,6 +2361,17 @@ Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
 - [ ] 64.8 Equipo: «Por día» y «Por semana» con las horas de cada persona; al elegir a una persona se ve solo lo suyo, también en «Todas». Tocar un trabajo abre la hoja para repartirlo.
 - [ ] 64.9 Equipo: el titular puede bloquear sus huecos; el horario de los demás se cambia en «Horarios».
 
+## Sección 65 — Servicios, precios y reparto (menú único, fase 4 · 2026-12-29)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es, en «Mi negocio»:
+
+- [ ] 65.1 «Servicios y precios»: los 7 servicios en una lista, cada uno con su precio («Desde…» si tiene varios) y su botón «Activado» o «Activar».
+- [ ] 65.2 Tocar un servicio abre solo ese. Se ve primero cómo cobras y el precio; después la velocidad y el mínimo. Los recargos están plegados y dicen cuántos hay activos. **Comparar los números con los que tenías antes.**
+- [ ] 65.3 Cambiar un precio y guardar: la lista enseña el nuevo. Como cliente, desde otra cuenta, el presupuesto sale con ese precio. Volver a dejarlo como estaba.
+- [ ] 65.4 Vaciar un recargo y tocar «Guardar cambios»: no guarda y dice «Falta 1 casilla. Pon 0 en lo que no cobres». Con 0, guarda.
+- [ ] 65.5 Cerrar con cambios sin guardar: pregunta si quieres guardarlos.
+- [ ] 65.6 Equipo, «Reparto de trabajos»: se ve quién va a cada trabajo; en «Más ajustes», personas a la vez, trabajos partidos y antelación. Cambiar uno, salir y volver: sigue cambiado.
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.
@@ -2405,6 +2416,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 62 verde — pantallas «Solicitud» y «Trabajo» (62.4 y 62.6 son bloqueantes: aceptar y dinero) |
 | [ ] | Sección 63 verde — menú único (63.2, 63.7 y 63.8 son bloqueantes: contestar y enlaces de los correos) |
 | [ ] | Sección 64 verde — Agenda (64.2 y 64.4 son bloqueantes: bloquear y respetar reservas) |
+| [ ] | Sección 65 verde — Servicios, precios y reparto (65.2 y 65.3 son bloqueantes: los precios son los de siempre) |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**

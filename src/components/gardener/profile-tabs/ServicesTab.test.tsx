@@ -86,16 +86,22 @@ describe('ServicesTab · botón «Activar» (fallo 7.1)', () => {
     const { handleToggleService, handleExpand } = renderTab();
     fireEvent.click(screen.getByRole('button', { name: /Poda de árboles: primero hay que configurar/ }));
     expect(handleToggleService).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith('Primero configura el precio de Poda de árboles.', expect.anything());
+    expect(toast).toHaveBeenCalledWith('Primero pon el precio de Poda de árboles.', expect.anything());
     expect(handleExpand).toHaveBeenCalledWith('s-tree');
-    expect(screen.getByRole('dialog').textContent).toContain('Configurar Poda de árboles');
+    expect(screen.getByRole('dialog').textContent).toContain('Poda de árboles');
   });
 
-  it('el engranaje abre la configuración sin activar nada', () => {
+  it('tocar la fila abre la configuración sin activar nada', () => {
     const { handleToggleService } = renderTab();
-    fireEvent.click(screen.getByRole('button', { name: 'Configurar el precio de Poda de setos' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Poda de setos.*precio/ }));
     expect(handleToggleService).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog').textContent).toContain('Configurar Poda de setos');
+    expect(screen.getByRole('dialog').textContent).toContain('Poda de setos');
+  });
+
+  it('cada fila enseña el precio guardado', () => {
+    renderTab({ savedConfigs: { 'Corte de césped': { price_per_m2: 0.6 }, 'Poda de setos': { pricing_method: 'per_hour', precioPorHora: 30 } } });
+    expect(screen.getByText('0,60 €/m²')).toBeTruthy();
+    expect(screen.getByText('30 €/hora')).toBeTruthy();
   });
 
   describe('«Precio guardado. ¿Activas X ahora?»', () => {
@@ -104,7 +110,7 @@ describe('ServicesTab · botón «Activar» (fallo 7.1)', () => {
 
     const saveHedge = async (props: Partial<React.ComponentProps<typeof ServicesTab>> = {}) => {
       const handlers = renderTab(props);
-      fireEvent.click(screen.getByRole('button', { name: 'Configurar el precio de Poda de setos' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Poda de setos.*precio/ }));
       await act(async () => { vi.advanceTimersByTime(10); });
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' })); });
       await act(async () => { vi.advanceTimersByTime(300); });

@@ -83,6 +83,8 @@ El cambio visible. Va junto: el menú sin sus pantallas dejaría cosas sin sitio
 - **Hecho cuando:** bloquear quita ese hueco al cliente y nunca toca horas con reserva.
 
 ### Fase 4 · Servicios, precios y ajustes de equipo
+
+> **Hecha (2026-12-29), pendiente de fusionar.** Lo que guarda cada configurador, casilla a casilla, se fijó antes de tocar nada en `src/components/gardener/__tests__/configurators.payload.test.tsx`. Un recargo vacío sigue sin poder guardarse (0 explícito): el apartado se abre solo y lo dice. Pruebas en garser.es: sección 65.
 - Lista de los 7 servicios con su precio; tocar uno abre solo ese.
 - En los 7 configuradores, lo básico a la vista y los recargos plegados en «Recargos (opcional)», con cuántos hay activos. Cambia el orden, no los campos ni el guardado.
 - Reparto: elección principal a la vista y el resto en «Más ajustes».
@@ -91,6 +93,8 @@ El cambio visible. Va junto: el menú sin sus pantallas dejaría cosas sin sitio
 ### Fase 5 · Repaso y limpieza
 - Horario (103 controles hoy) y «Conseguir clientes» (más de 5 pantallas de alto): simplificar con boceto previo.
 - Textos, ayuda, cuestionario y correos que nombren botones que ya no existen («Panel», «Mi Perfil»).
+- El botón «atrás» del móvil, con un servicio abierto, sale de la pantalla y pierde lo escrito: que cierre solo el servicio. En palmeras, las explicaciones de cada estado solo salen al pasar el ratón.
+- El antiguo acordeón de `ProfileSettings` (`expandedServiceId`, `UnsavedChangesModal`) ya no pinta nada: quitarlo.
 - Borrar el código sustituido. Pasar Impeccable (`critique`, `audit`, `polish`) con la app abierta y la sesión iniciada.
 
 ## 5. Comprobaciones de cada fase

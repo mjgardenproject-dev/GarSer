@@ -22,6 +22,7 @@ import { supabase } from '../../lib/supabase';
 import { useOwnPhytoLicenseStatus } from '../../hooks/useOwnPhytoLicenseStatus';
 import toast from 'react-hot-toast';
 import { TreePruningServiceConfig } from '../../types/treePruning';
+import { LoadError, PageSpinner } from '../../pages/profesional/PageStates';
 import UnsavedChangesModal from '../common/UnsavedChangesModal';
 import PersonalTab from './profile-tabs/PersonalTab';
 import CoverageTab from './profile-tabs/CoverageTab';
@@ -130,6 +131,8 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack, section: acti
       // Try to restore from local storage if available
       return localStorage.getItem('gardener_profile_expanded_service') || null;
   });
+  // Hasta saber qué hay guardado no se pinta la lista: diría «sin precio» de servicios que sí lo tienen.
+  const [pricesState, setPricesState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [savedConfigs, setSavedConfigs] = useState<Record<string, any>>({});
   // Servicios por presupuesto: la tarifa provisional, por id de servicio (su propia columna).
   const [savedQuoteConfigs, setSavedQuoteConfigs] = useState<Record<string, unknown>>({});
@@ -397,11 +400,17 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack, section: acti
     const loadConfigs = async () => {
       if (!user?.id || services.length === 0) return;
       
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('gardener_service_prices')
         .select('service_id, additional_config, active, quote_config')
         .eq('gardener_id', user.id);
-        
+
+      if (error) {
+        console.error('Error fetching service prices:', error);
+        setPricesState((prev) => (prev === 'ready' ? prev : 'error'));
+        return;
+      }
+
       if (data) {
         const newSavedConfigs: Record<string, any> = {};
         const activeServiceIds: string[] = [];
@@ -439,6 +448,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack, section: acti
         setSavedConfigs(newSavedConfigs);
         setSavedQuoteConfigs(newQuoteConfigs);
         setValue('services', activeServiceIds);
+        setPricesState('ready');
       }
     };
     loadConfigs();
@@ -459,6 +469,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack, section: acti
       setServices(filtered);
     } catch (error) {
       console.error('Error fetching services:', error);
+      setPricesState((prev) => (prev === 'ready' ? prev : 'error'));
     }
   };
 
@@ -817,7 +828,11 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack, section: acti
                 />
               )}
 
-              {activeTab === 'services' && (
+              {activeTab === 'services' && pricesState === 'loading' && <PageSpinner />}
+              {activeTab === 'services' && pricesState === 'error' && (
+                <LoadError text="No hemos podido cargar tus servicios." onRetry={() => { setPricesState('loading'); void fetchServices(); }} />
+              )}
+              {activeTab === 'services' && pricesState === 'ready' && (
                 <div>
                   <ServicesTab
                     sortedServices={sortedServices}

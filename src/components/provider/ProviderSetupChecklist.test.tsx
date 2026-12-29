@@ -87,8 +87,8 @@ describe('ProviderSetupChecklist', () => {
 
       expect(screen.getByText('Paso 1 de 3 · ahora')).toBeTruthy();
       expect(screen.getByText('Qué tienes que hacer')).toBeTruthy();
-      expect(screen.getByText('Elige el servicio que más haces y toca el engranaje.')).toBeTruthy();
-      expect(screen.getByText('Pon tus precios y pulsa «Guardar».')).toBeTruthy();
+      expect(screen.getByText('Toca el servicio que más haces.')).toBeTruthy();
+      expect(screen.getByText('Pon tus precios y pulsa «Guardar cambios».')).toBeTruthy();
       expect(screen.getByText('Vuelve a la lista y pulsa «Activar».')).toBeTruthy();
 
       // Los otros dos pendientes: una línea cada uno, sin su párrafo ni su botón.

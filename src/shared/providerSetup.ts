@@ -221,7 +221,7 @@ function servicesStep(status: ProviderSetupStatus): SetupStep {
         detail: `Has empezado con ${serviceList(notActive.map((s) => s.name))}, pero a su precio le faltan datos. Termina de configurarlo y actívalo.`,
         state: 'todo',
         services,
-        howTo: ['Toca el engranaje del servicio y termina de poner su precio.', 'Guarda y pulsa «Activar».'],
+        howTo: ['Toca el servicio y termina de poner su precio.', 'Guarda y pulsa «Activar».'],
         cta: { label: 'Terminar de configurar', target: { kind: 'profile', tab: 'services' } },
       };
     }
@@ -231,8 +231,8 @@ function servicesStep(status: ProviderSetupStatus): SetupStep {
       detail: 'Activa al menos un servicio con tus precios: es lo que los clientes pueden reservarte.',
       state: 'todo',
       howTo: [
-        'Elige el servicio que más haces y toca el engranaje.',
-        'Pon tus precios y pulsa «Guardar».',
+        'Toca el servicio que más haces.',
+        'Pon tus precios y pulsa «Guardar cambios».',
         'Vuelve a la lista y pulsa «Activar».',
       ],
       cta: { label: 'Configurar servicios', target: { kind: 'profile', tab: 'services' } },
@@ -246,7 +246,7 @@ function servicesStep(status: ProviderSetupStatus): SetupStep {
       detail: `${joinNames(rateMissing)} ${plural(rateMissing.length, 'funciona', 'funcionan')} ahora por presupuesto: pon tu precio por hora para recibir solicitudes.`,
       state: 'todo',
       services,
-      howTo: ['Toca el engranaje del servicio.', 'Pon tu precio por hora y pulsa «Guardar cambios».'],
+      howTo: ['Toca el servicio.', 'Pon tu precio por hora y pulsa «Guardar cambios».'],
       cta: { label: 'Poner mi precio por hora', target: { kind: 'profile', tab: 'services' } },
     };
   }

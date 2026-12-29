@@ -1,4 +1,5 @@
 import React from 'react';
+import FoldSection from '../../components/common/FoldSection';
 import AllowSplitJobsCard from '../../components/empresa/AllowSplitJobsCard';
 import AssignmentModeCard from '../../components/empresa/AssignmentModeCard';
 import MaxCrewCard from '../../components/empresa/MaxCrewCard';
@@ -9,7 +10,7 @@ import { LoadError, PageSpinner } from './PageStates';
 
 // Ajustes que solo existen con equipo (antes, la pestaña «Tu empresa»).
 
-/** Cómo se reparten los trabajos. */
+/** Cómo se reparten los trabajos: lo que casi todos cambian, a la vista; el resto, plegado. */
 export const DispatchSettings: React.FC = () => {
   const { data, loading, error, refresh } = useCompanyTeam();
   if (loading && !data) return <PageSpinner />;
@@ -18,9 +19,13 @@ export const DispatchSettings: React.FC = () => {
   return (
     <div className="space-y-4">
       <AssignmentModeCard mode={c.assignment_mode} onChanged={() => void refresh()} />
-      <MaxCrewCard value={c.max_crew ?? 1} onChanged={() => void refresh()} />
-      <AllowSplitJobsCard value={c.allow_split_jobs} onChanged={() => void refresh()} />
-      <MinNoticeCard />
+      <FoldSection title="Más ajustes" summary="Personas por trabajo, turnos y antelación">
+        <div className="space-y-4">
+          <MaxCrewCard value={c.max_crew ?? 1} onChanged={() => void refresh()} />
+          <AllowSplitJobsCard value={c.allow_split_jobs} onChanged={() => void refresh()} />
+          <MinNoticeCard />
+        </div>
+      </FoldSection>
     </div>
   );
 };

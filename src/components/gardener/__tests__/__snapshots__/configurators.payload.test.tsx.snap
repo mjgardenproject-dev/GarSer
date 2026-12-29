@@ -1,0 +1,659 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`configuradores de precios: qué se guarda > completo|Corte de césped per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "selected_species=",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Corte de césped per_hour: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "minimum_price=777",
+  "precioPorHora=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Corte de césped per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "selected_species=",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Corte de césped per_quantity: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "minimum_price=777",
+  "price_per_m2=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Desbroce de malas hierbas : guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "precio_herbicida_m2=0",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Desbroce de malas hierbas : qué escribe cada casilla 1`] = `
+[
+  "importe_minimo=777 · precio_herbicida_m2=",
+  "precio_desbroce_m2=777 · precio_herbicida_m2=",
+  "precio_herbicida_m2= · suplementos.dificultad_alta=777",
+  "precio_herbicida_m2= · suplementos.dificultad_media=777",
+  "precio_herbicida_m2= · suplementos.retirada_restos=777",
+  "precio_herbicida_m2= · yield_m2_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de palmeras per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de palmeras per_hour: qué escribe cada casilla 1`] = `
+[
+  "access_difficulty=777",
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "minimum_price=777",
+  "phytosanitary=777",
+  "precioPorHora=777",
+  "trunk_finish=777",
+  "waste_removal.percentage=777",
+  "yield_units_per_hour.Phoenix canariensis.0-4=777",
+  "yield_units_per_hour.Phoenix canariensis.4-10=777",
+  "yield_units_per_hour.Phoenix canariensis.>10=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de palmeras per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de palmeras per_quantity: qué escribe cada casilla 1`] = `
+[
+  "access_difficulty=777",
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "height_prices.Phoenix canariensis.0-4=777 · species_prices.Phoenix canariensis=777",
+  "height_prices.Phoenix canariensis.4-10=777",
+  "height_prices.Phoenix canariensis.>10=777",
+  "minimum_price=777",
+  "phytosanitary=777",
+  "trunk_finish=777",
+  "waste_removal.percentage=777",
+  "yield_units_per_hour.Phoenix canariensis.0-4=777",
+  "yield_units_per_hour.Phoenix canariensis.4-10=777",
+  "yield_units_per_hour.Phoenix canariensis.>10=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de plantas y arbustos per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de plantas y arbustos per_hour: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777",
+  "condition_surcharges.media=777",
+  "minimum_price=777",
+  "precioPorHora=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour.grandes=777",
+  "yield_m2_per_hour.medianas=777",
+  "yield_m2_per_hour.pequeñas=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de plantas y arbustos per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de plantas y arbustos per_quantity: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777",
+  "condition_surcharges.media=777",
+  "minimum_price=777",
+  "prices_per_m2.grandes=777",
+  "prices_per_m2.medianas=777",
+  "prices_per_m2.pequeñas=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour.grandes=777",
+  "yield_m2_per_hour.medianas=777",
+  "yield_m2_per_hour.pequeñas=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de setos per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "pricing_matrix.4-6m= · yield_ml_per_hour.4-6m=",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de setos per_hour: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "condition_surcharges.media=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "minimum_price=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "precioPorHora=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.4-6m=0 · waste_removal.percentage=777 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.4-6m=0 · yield_ml_per_hour.0-2m=777 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.4-6m=0 · yield_ml_per_hour.2-4m=777 · yield_ml_per_hour.4-6m=0",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de setos per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "pricing_matrix.4-6m= · yield_ml_per_hour.4-6m=",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de setos per_quantity: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "condition_surcharges.media=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "minimum_price=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.0-2m=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.2-4m=777 · pricing_matrix.4-6m=0 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.4-6m=0 · waste_removal.percentage=777 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.4-6m=0 · yield_ml_per_hour.0-2m=777 · yield_ml_per_hour.4-6m=0",
+  "pricing_matrix.4-6m=0 · yield_ml_per_hour.2-4m=777 · yield_ml_per_hour.4-6m=0",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de árboles : guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "pricing_method=∅",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Poda de árboles : qué escribe cada casilla 1`] = `
+[
+  "difficultyIncrease=777",
+  "estructural.large=777",
+  "estructural.medium=777",
+  "estructural.small=777",
+  "formacion.large=777",
+  "formacion.medium=777",
+  "formacion.small=777",
+  "minimumPrice=777",
+  "wasteRemovalMultiplier=777",
+  "yield_units_per_hour.estructural.large=777",
+  "yield_units_per_hour.estructural.medium=777",
+  "yield_units_per_hour.estructural.small=777",
+  "yield_units_per_hour.formacion.large=777",
+  "yield_units_per_hour.formacion.medium=777",
+  "yield_units_per_hour.formacion.small=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Servicios fitosanitarios per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Servicios fitosanitarios per_hour: qué escribe cada casilla 1`] = `
+[
+  "importe_minimo=777 · minimum_fee=777 · minimum_price=777",
+  "precioPorHora=777",
+  "pricing_modifiers.eco.percentage=777",
+  "yields.arboles_units_per_hour=777",
+  "yields.cesped_m2_per_hour=777",
+  "yields.endoterapia_units_per_hour=777",
+  "yields.palmeras_units_per_hour=777",
+  "yields.plantas_m2_per_hour=777",
+  "yields.setos_ml_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Servicios fitosanitarios per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > completo|Servicios fitosanitarios per_quantity: qué escribe cada casilla 1`] = `
+[
+  "arboles.hasta_3m.ecologico_preventivo=777 · detailed_pricing.arboles.pequenos_preventivo=777",
+  "arboles.hasta_3m.fungicida=777 · arboles.hasta_3m.insecticida=777 · detailed_pricing.arboles.pequenos_curativo=777",
+  "arboles.mas_de_3m.ecologico_preventivo=777 · detailed_pricing.arboles.grandes_preventivo=777",
+  "arboles.mas_de_3m.ecologico_preventivo=777 · detailed_pricing.arboles.medianos_preventivo=777",
+  "arboles.mas_de_3m.fungicida=777 · arboles.mas_de_3m.insecticida=777 · detailed_pricing.arboles.grandes_curativo=777",
+  "arboles.mas_de_3m.fungicida=777 · arboles.mas_de_3m.insecticida=777 · detailed_pricing.arboles.medianos_curativo=777",
+  "detailed_pricing.cesped.curativo=777 · superficies_plantas.hasta_100m2.fungicida=777 · superficies_plantas.hasta_100m2.insecticida=777 · superficies_plantas.mas_de_100m2.fungicida=777 · superficies_plantas.mas_de_100m2.insecticida=777 · type_prices.Fungicida.0-50=777 · type_prices.Fungicida.200+=777 · type_prices.Fungicida.50-200=777 · type_prices.Insecticida.0-50=777 · type_prices.Insecticida.200+=777 · type_prices.Insecticida.50-200=777",
+  "detailed_pricing.cesped.preventivo=777 · superficies_plantas.hasta_100m2.ecologico_preventivo=777 · superficies_plantas.mas_de_100m2.ecologico_preventivo=777",
+  "detailed_pricing.palmeras.altas_cirugia=777",
+  "detailed_pricing.palmeras.altas_curativo=777 · palmeras.tradicional.mas_de_3m=777",
+  "detailed_pricing.palmeras.altas_preventivo=777",
+  "detailed_pricing.palmeras.medianas_cirugia=777",
+  "detailed_pricing.palmeras.medianas_curativo=777 · palmeras.tradicional.mas_de_3m=777",
+  "detailed_pricing.palmeras.medianas_preventivo=777",
+  "detailed_pricing.palmeras.pequenas_cirugia=777",
+  "detailed_pricing.palmeras.pequenas_curativo=777 · palmeras.tradicional.hasta_3m=777",
+  "detailed_pricing.palmeras.pequenas_preventivo=777",
+  "detailed_pricing.plantas.grandes_curativo=777",
+  "detailed_pricing.plantas.grandes_preventivo=777",
+  "detailed_pricing.plantas.medianas_curativo=777",
+  "detailed_pricing.plantas.medianas_preventivo=777",
+  "detailed_pricing.plantas.pequenas_curativo=777",
+  "detailed_pricing.plantas.pequenas_preventivo=777",
+  "detailed_pricing.setos.altos_curativo=777 · setos.mas_de_2m.fungicida=777 · setos.mas_de_2m.insecticida=777",
+  "detailed_pricing.setos.altos_preventivo=777 · setos.mas_de_2m.ecologico_preventivo=777",
+  "detailed_pricing.setos.bajos_curativo=777 · setos.hasta_2m.fungicida=777 · setos.hasta_2m.insecticida=777",
+  "detailed_pricing.setos.bajos_preventivo=777 · setos.hasta_2m.ecologico_preventivo=777",
+  "importe_minimo=777 · minimum_fee=777 · minimum_price=777",
+  "palmeras.endoterapia.precio_unico=777",
+  "pricing_modifiers.eco.percentage=777",
+  "yields.arboles_units_per_hour=777",
+  "yields.cesped_m2_per_hour=777",
+  "yields.endoterapia_units_per_hour=777",
+  "yields.palmeras_units_per_hour=777",
+  "yields.plantas_m2_per_hour=777",
+  "yields.setos_ml_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Corte de césped per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "selected_species=",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Corte de césped per_hour: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "minimum_price=777",
+  "precioPorHora=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Corte de césped per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "selected_species=",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Corte de césped per_quantity: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "minimum_price=777",
+  "price_per_m2=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Desbroce de malas hierbas : guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "version=weeding_v1",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Desbroce de malas hierbas : qué escribe cada casilla 1`] = `
+[
+  "importe_minimo=777",
+  "precio_desbroce_m2=777",
+  "precio_herbicida_m2=777",
+  "suplementos.dificultad_alta=777",
+  "suplementos.dificultad_media=777",
+  "suplementos.retirada_restos=777",
+  "yield_m2_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de palmeras per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "selected_species=Phoenix canariensis,Phoenix dactylifera,Washingtonia robusta/filifera,Syagrus romanzoffiana,Trachycarpus fortunei,Roystonea regia · species_prices.Phoenix canariensis=0 · species_prices.Phoenix dactylifera=0 · species_prices.Roystonea regia=0 · species_prices.Syagrus romanzoffiana=0 · species_prices.Trachycarpus fortunei=0 · species_prices.Washingtonia robusta/filifera=0 · waste_removal.option=not_included",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de palmeras per_hour: qué escribe cada casilla 1`] = `
+[
+  "access_difficulty=777",
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "minimum_price=777",
+  "phytosanitary=777",
+  "precioPorHora=777",
+  "trunk_finish=777",
+  "waste_removal.option=extra_percentage · waste_removal.percentage=777",
+  "yield_units_per_hour.Phoenix canariensis.0-4=777",
+  "yield_units_per_hour.Phoenix canariensis.4-10=777",
+  "yield_units_per_hour.Phoenix canariensis.>10=777",
+  "yield_units_per_hour.Phoenix dactylifera.0-5=777",
+  "yield_units_per_hour.Phoenix dactylifera.10-15=777",
+  "yield_units_per_hour.Phoenix dactylifera.5-10=777",
+  "yield_units_per_hour.Phoenix dactylifera.>15=777",
+  "yield_units_per_hour.Roystonea regia.0-6=777",
+  "yield_units_per_hour.Roystonea regia.>6=777",
+  "yield_units_per_hour.Syagrus romanzoffiana.0-5=777",
+  "yield_units_per_hour.Syagrus romanzoffiana.5-10=777",
+  "yield_units_per_hour.Syagrus romanzoffiana.>10=777",
+  "yield_units_per_hour.Trachycarpus fortunei.0-3=777",
+  "yield_units_per_hour.Trachycarpus fortunei.3-6=777",
+  "yield_units_per_hour.Trachycarpus fortunei.>6=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.0-4=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.12-20=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.4-12=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.>20=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de palmeras per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "selected_species=Phoenix canariensis,Phoenix dactylifera,Washingtonia robusta/filifera,Syagrus romanzoffiana,Trachycarpus fortunei,Roystonea regia · species_prices.Phoenix canariensis=0 · species_prices.Phoenix dactylifera=0 · species_prices.Roystonea regia=0 · species_prices.Syagrus romanzoffiana=0 · species_prices.Trachycarpus fortunei=0 · species_prices.Washingtonia robusta/filifera=0 · waste_removal.option=not_included",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de palmeras per_quantity: qué escribe cada casilla 1`] = `
+[
+  "access_difficulty=777",
+  "condition_surcharges.descuidado=777",
+  "condition_surcharges.muy_descuidado=777",
+  "height_prices.Phoenix canariensis.0-4=777 · species_prices.Phoenix canariensis=777",
+  "height_prices.Phoenix canariensis.4-10=777",
+  "height_prices.Phoenix canariensis.>10=777",
+  "height_prices.Phoenix dactylifera.0-5=777 · species_prices.Phoenix dactylifera=777",
+  "height_prices.Phoenix dactylifera.10-15=777",
+  "height_prices.Phoenix dactylifera.5-10=777",
+  "height_prices.Phoenix dactylifera.>15=777",
+  "height_prices.Roystonea regia.0-6=777 · species_prices.Roystonea regia=777",
+  "height_prices.Roystonea regia.>6=777",
+  "height_prices.Syagrus romanzoffiana.0-5=777 · species_prices.Syagrus romanzoffiana=777",
+  "height_prices.Syagrus romanzoffiana.5-10=777",
+  "height_prices.Syagrus romanzoffiana.>10=777",
+  "height_prices.Trachycarpus fortunei.0-3=777 · species_prices.Trachycarpus fortunei=777",
+  "height_prices.Trachycarpus fortunei.3-6=777",
+  "height_prices.Trachycarpus fortunei.>6=777",
+  "height_prices.Washingtonia robusta/filifera.0-4=777 · species_prices.Washingtonia robusta/filifera=777",
+  "height_prices.Washingtonia robusta/filifera.12-20=777",
+  "height_prices.Washingtonia robusta/filifera.4-12=777",
+  "height_prices.Washingtonia robusta/filifera.>20=777",
+  "minimum_price=777",
+  "phytosanitary=777",
+  "trunk_finish=777",
+  "waste_removal.option=extra_percentage · waste_removal.percentage=777",
+  "yield_units_per_hour.Phoenix canariensis.0-4=777",
+  "yield_units_per_hour.Phoenix canariensis.4-10=777",
+  "yield_units_per_hour.Phoenix canariensis.>10=777",
+  "yield_units_per_hour.Phoenix dactylifera.0-5=777",
+  "yield_units_per_hour.Phoenix dactylifera.10-15=777",
+  "yield_units_per_hour.Phoenix dactylifera.5-10=777",
+  "yield_units_per_hour.Phoenix dactylifera.>15=777",
+  "yield_units_per_hour.Roystonea regia.0-6=777",
+  "yield_units_per_hour.Roystonea regia.>6=777",
+  "yield_units_per_hour.Syagrus romanzoffiana.0-5=777",
+  "yield_units_per_hour.Syagrus romanzoffiana.5-10=777",
+  "yield_units_per_hour.Syagrus romanzoffiana.>10=777",
+  "yield_units_per_hour.Trachycarpus fortunei.0-3=777",
+  "yield_units_per_hour.Trachycarpus fortunei.3-6=777",
+  "yield_units_per_hour.Trachycarpus fortunei.>6=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.0-4=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.12-20=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.4-12=777",
+  "yield_units_per_hour.Washingtonia robusta/filifera.>20=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de plantas y arbustos per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de plantas y arbustos per_hour: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777",
+  "condition_surcharges.media=777",
+  "minimum_price=777",
+  "precioPorHora=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour.grandes=777",
+  "yield_m2_per_hour.medianas=777",
+  "yield_m2_per_hour.pequeñas=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de plantas y arbustos per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de plantas y arbustos per_quantity: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777",
+  "condition_surcharges.media=777",
+  "minimum_price=777",
+  "prices_per_m2.grandes=777",
+  "prices_per_m2.medianas=777",
+  "prices_per_m2.pequeñas=777",
+  "waste_removal.percentage=777",
+  "yield_m2_per_hour.grandes=777",
+  "yield_m2_per_hour.medianas=777",
+  "yield_m2_per_hour.pequeñas=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de setos per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "specialist_enabled=true",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de setos per_hour: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777",
+  "condition_surcharges.media=777",
+  "minimum_price=777",
+  "precioPorHora=777",
+  "waste_removal.percentage=777",
+  "yield_ml_per_hour.0-2m=777",
+  "yield_ml_per_hour.2-4m=777",
+  "yield_ml_per_hour.4-6m=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de setos per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "specialist_enabled=true",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de setos per_quantity: qué escribe cada casilla 1`] = `
+[
+  "condition_surcharges.alta=777",
+  "condition_surcharges.media=777",
+  "minimum_price=777",
+  "pricing_matrix.0-2m=777",
+  "pricing_matrix.2-4m=777",
+  "pricing_matrix.4-6m=777",
+  "waste_removal.percentage=777",
+  "yield_ml_per_hour.0-2m=777",
+  "yield_ml_per_hour.2-4m=777",
+  "yield_ml_per_hour.4-6m=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de árboles : guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "pricing_method=∅",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Poda de árboles : qué escribe cada casilla 1`] = `
+[
+  "difficultyIncrease=777",
+  "estructural.large=777",
+  "estructural.medium=777",
+  "estructural.small=777",
+  "formacion.large=777",
+  "formacion.medium=777",
+  "formacion.small=777",
+  "minimumPrice=777",
+  "wasteRemovalMultiplier=777",
+  "yield_units_per_hour.estructural.large=777",
+  "yield_units_per_hour.estructural.medium=777",
+  "yield_units_per_hour.estructural.small=777",
+  "yield_units_per_hour.formacion.large=777",
+  "yield_units_per_hour.formacion.medium=777",
+  "yield_units_per_hour.formacion.small=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Servicios fitosanitarios per_hour: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "arboles.hasta_3m.ecologico_preventivo=15 · arboles.hasta_3m.fungicida=25 · arboles.hasta_3m.insecticida=25 · arboles.mas_de_3m.ecologico_preventivo=40 · arboles.mas_de_3m.fungicida=65 · arboles.mas_de_3m.insecticida=65 · palmeras.tradicional.hasta_3m=40 · palmeras.tradicional.mas_de_3m=75 · selected_types=Insecticida,Fungicida · setos.hasta_2m.ecologico_preventivo=1.2 · setos.hasta_2m.fungicida=1.8 · setos.hasta_2m.insecticida=1.8 · setos.mas_de_2m.ecologico_preventivo=1.8 · setos.mas_de_2m.fungicida=2.6 · setos.mas_de_2m.insecticida=2.6 · superficies_plantas.hasta_100m2.ecologico_preventivo=0.12 · superficies_plantas.hasta_100m2.fungicida=0.2 · superficies_plantas.hasta_100m2.insecticida=0.2 · superficies_plantas.mas_de_100m2.ecologico_preventivo=0.12 · superficies_plantas.mas_de_100m2.fungicida=0.2 · superficies_plantas.mas_de_100m2.insecticida=0.2 · type_prices.Fungicida.0-50=0.2 · type_prices.Fungicida.200+=0.2 · type_prices.Fungicida.50-200=0.2 · type_prices.Insecticida.0-50=0.2 · type_prices.Insecticida.200+=0.2 · type_prices.Insecticida.50-200=0.2",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Servicios fitosanitarios per_hour: qué escribe cada casilla 1`] = `
+[
+  "importe_minimo=777 · minimum_fee=777 · minimum_price=777",
+  "precioPorHora=777",
+  "pricing_modifiers.eco.percentage=777",
+  "yields.arboles_units_per_hour=777",
+  "yields.cesped_m2_per_hour=777",
+  "yields.endoterapia_units_per_hour=777",
+  "yields.palmeras_units_per_hour=777",
+  "yields.plantas_m2_per_hour=777",
+  "yields.setos_ml_per_hour=777",
+]
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Servicios fitosanitarios per_quantity: guardar sin tocar nada 1`] = `
+{
+  "cambios": [
+    "arboles.hasta_3m.ecologico_preventivo=15 · arboles.hasta_3m.fungicida=25 · arboles.hasta_3m.insecticida=25 · arboles.mas_de_3m.ecologico_preventivo=40 · arboles.mas_de_3m.fungicida=65 · arboles.mas_de_3m.insecticida=65 · palmeras.tradicional.hasta_3m=40 · palmeras.tradicional.mas_de_3m=75 · selected_types=Insecticida,Fungicida · setos.hasta_2m.ecologico_preventivo=1.2 · setos.hasta_2m.fungicida=1.8 · setos.hasta_2m.insecticida=1.8 · setos.mas_de_2m.ecologico_preventivo=1.8 · setos.mas_de_2m.fungicida=2.6 · setos.mas_de_2m.insecticida=2.6 · superficies_plantas.hasta_100m2.ecologico_preventivo=0.12 · superficies_plantas.hasta_100m2.fungicida=0.2 · superficies_plantas.hasta_100m2.insecticida=0.2 · superficies_plantas.mas_de_100m2.ecologico_preventivo=0.12 · superficies_plantas.mas_de_100m2.fungicida=0.2 · superficies_plantas.mas_de_100m2.insecticida=0.2 · type_prices.Fungicida.0-50=0.2 · type_prices.Fungicida.200+=0.2 · type_prices.Fungicida.50-200=0.2 · type_prices.Insecticida.0-50=0.2 · type_prices.Insecticida.200+=0.2 · type_prices.Insecticida.50-200=0.2",
+  ],
+  "result": "success",
+}
+`;
+
+exports[`configuradores de precios: qué se guarda > sembrado|Servicios fitosanitarios per_quantity: qué escribe cada casilla 1`] = `
+[
+  "arboles.hasta_3m.ecologico_preventivo=777 · detailed_pricing.arboles.pequenos_preventivo=777",
+  "arboles.hasta_3m.fungicida=777 · arboles.hasta_3m.insecticida=777 · detailed_pricing.arboles.pequenos_curativo=777",
+  "arboles.mas_de_3m.ecologico_preventivo=777 · detailed_pricing.arboles.grandes_preventivo=777",
+  "arboles.mas_de_3m.ecologico_preventivo=777 · detailed_pricing.arboles.medianos_preventivo=777",
+  "arboles.mas_de_3m.fungicida=777 · arboles.mas_de_3m.insecticida=777 · detailed_pricing.arboles.grandes_curativo=777",
+  "arboles.mas_de_3m.fungicida=777 · arboles.mas_de_3m.insecticida=777 · detailed_pricing.arboles.medianos_curativo=777",
+  "detailed_pricing.cesped.curativo=777 · superficies_plantas.hasta_100m2.fungicida=777 · superficies_plantas.hasta_100m2.insecticida=777 · superficies_plantas.mas_de_100m2.fungicida=777 · superficies_plantas.mas_de_100m2.insecticida=777 · type_prices.Fungicida.0-50=777 · type_prices.Fungicida.200+=777 · type_prices.Fungicida.50-200=777 · type_prices.Insecticida.0-50=777 · type_prices.Insecticida.200+=777 · type_prices.Insecticida.50-200=777",
+  "detailed_pricing.cesped.preventivo=777 · superficies_plantas.hasta_100m2.ecologico_preventivo=777 · superficies_plantas.mas_de_100m2.ecologico_preventivo=777",
+  "detailed_pricing.palmeras.altas_cirugia=777",
+  "detailed_pricing.palmeras.altas_curativo=777 · palmeras.tradicional.mas_de_3m=777",
+  "detailed_pricing.palmeras.altas_preventivo=777",
+  "detailed_pricing.palmeras.medianas_cirugia=777",
+  "detailed_pricing.palmeras.medianas_curativo=777 · palmeras.tradicional.mas_de_3m=777",
+  "detailed_pricing.palmeras.medianas_preventivo=777",
+  "detailed_pricing.palmeras.pequenas_cirugia=777",
+  "detailed_pricing.palmeras.pequenas_curativo=777 · palmeras.tradicional.hasta_3m=777",
+  "detailed_pricing.palmeras.pequenas_preventivo=777",
+  "detailed_pricing.plantas.grandes_curativo=777",
+  "detailed_pricing.plantas.grandes_preventivo=777",
+  "detailed_pricing.plantas.medianas_curativo=777",
+  "detailed_pricing.plantas.medianas_preventivo=777",
+  "detailed_pricing.plantas.pequenas_curativo=777",
+  "detailed_pricing.plantas.pequenas_preventivo=777",
+  "detailed_pricing.setos.altos_curativo=777 · setos.mas_de_2m.fungicida=777 · setos.mas_de_2m.insecticida=777",
+  "detailed_pricing.setos.altos_preventivo=777 · setos.mas_de_2m.ecologico_preventivo=777",
+  "detailed_pricing.setos.bajos_curativo=777 · setos.hasta_2m.fungicida=777 · setos.hasta_2m.insecticida=777",
+  "detailed_pricing.setos.bajos_preventivo=777 · setos.hasta_2m.ecologico_preventivo=777",
+  "importe_minimo=777 · minimum_fee=777 · minimum_price=777",
+  "palmeras.endoterapia.precio_unico=777",
+  "pricing_modifiers.eco.percentage=777",
+  "yields.arboles_units_per_hour=777",
+  "yields.cesped_m2_per_hour=777",
+  "yields.endoterapia_units_per_hour=777",
+  "yields.palmeras_units_per_hour=777",
+  "yields.plantas_m2_per_hour=777",
+  "yields.setos_ml_per_hour=777",
+]
+`;

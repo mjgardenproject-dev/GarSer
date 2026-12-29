@@ -1,0 +1,585 @@
+{
+    "completo|Poda de setos": {
+        "minimum_price": 45,
+        "waste_removal": {
+            "percentage": 15
+        },
+        "pricing_matrix": {
+            "0-2m": 4,
+            "2-4m": 6,
+            "4-6m": 0
+        },
+        "pricing_method": "per_quantity",
+        "yield_ml_per_hour": {
+            "0-2m": 25,
+            "2-4m": 15,
+            "4-6m": 0
+        },
+        "specialist_enabled": false,
+        "condition_surcharges": {
+            "alta": 50,
+            "media": 20
+        }
+    },
+    "sembrado|Poda de setos": {
+        "minimum_price": 50,
+        "precioPorHora": 30,
+        "waste_removal": {
+            "percentage": 15
+        },
+        "pricing_matrix": {
+            "0-2m": 3.5,
+            "2-4m": 5.5,
+            "4-6m": 8.0
+        },
+        "pricing_method": "per_quantity",
+        "yield_ml_per_hour": {
+            "0-2m": 25,
+            "2-4m": 15,
+            "4-6m": 8
+        },
+        "condition_surcharges": {
+            "alta": 50,
+            "media": 20
+        }
+    },
+    "completo|Corte de césped": {
+        "price_per_m2": 0.9,
+        "minimum_price": 40,
+        "waste_removal": {
+            "percentage": 15
+        },
+        "pricing_method": "per_quantity",
+        "yield_m2_per_hour": 150,
+        "condition_surcharges": {
+            "descuidado": 20,
+            "muy_descuidado": 50
+        }
+    },
+    "completo|Poda de palmeras": {
+        "trunk_finish": 10,
+        "height_prices": {
+            "Roystonea regia": {
+                ">6": 0,
+                "0-6": 0
+            },
+            "Phoenix canariensis": {
+                "0-4": 20,
+                ">10": 90,
+                "4-10": 45
+            },
+            "Phoenix dactylifera": {
+                "0-5": 0,
+                ">15": 0,
+                "5-10": 0,
+                "10-15": 0
+            },
+            "Syagrus romanzoffiana": {
+                "0-5": 0,
+                ">10": 0,
+                "5-10": 0
+            },
+            "Trachycarpus fortunei": {
+                ">6": 0,
+                "0-3": 0,
+                "3-6": 0
+            },
+            "Washingtonia robusta/filifera": {
+                "0-4": 0,
+                ">20": 0,
+                "4-12": 0,
+                "12-20": 0
+            }
+        },
+        "minimum_price": 40,
+        "phytosanitary": 15,
+        "precioPorHora": "",
+        "waste_removal": {
+            "option": "extra_percentage",
+            "percentage": 15
+        },
+        "pricing_method": "per_quantity",
+        "species_prices": {
+            "Roystonea regia": 0,
+            "Phoenix canariensis": 20,
+            "Phoenix dactylifera": 0,
+            "Syagrus romanzoffiana": 0,
+            "Trachycarpus fortunei": 0,
+            "Washingtonia robusta/filifera": 0
+        },
+        "selected_species": [
+            "Phoenix canariensis"
+        ],
+        "access_difficulty": 25,
+        "condition_surcharges": {
+            "normal": 0,
+            "descuidado": 20,
+            "muy_descuidado": 40
+        },
+        "yield_units_per_hour": {
+            "Roystonea regia": {
+                ">6": 0,
+                "0-6": 0
+            },
+            "Phoenix canariensis": {
+                "0-4": 6,
+                ">10": 2,
+                "4-10": 3
+            },
+            "Phoenix dactylifera": {
+                "0-5": 0,
+                ">15": 0,
+                "5-10": 0,
+                "10-15": 0
+            },
+            "Syagrus romanzoffiana": {
+                "0-5": 0,
+                ">10": 0,
+                "5-10": 0
+            },
+            "Trachycarpus fortunei": {
+                ">6": 0,
+                "0-3": 0,
+                "3-6": 0
+            },
+            "Washingtonia robusta/filifera": {
+                "0-4": 0,
+                ">20": 0,
+                "4-12": 0,
+                "12-20": 0
+            }
+        }
+    },
+    "completo|Poda de árboles": {
+        "formacion": {
+            "large": 110,
+            "small": 35,
+            "medium": 60
+        },
+        "estructural": {
+            "large": 150,
+            "small": 45,
+            "medium": 80
+        },
+        "minimumPrice": 60,
+        "pricing_method": "per_quantity",
+        "difficultyIncrease": 30,
+        "yield_units_per_hour": {
+            "formacion": {
+                "large": 0.8,
+                "small": 2.5,
+                "medium": 1.5
+            },
+            "estructural": {
+                "large": 0.6,
+                "small": 2,
+                "medium": 1.2
+            }
+        },
+        "wasteRemovalMultiplier": 15
+    },
+    "sembrado|Corte de césped": {
+        "price_per_m2": 0.18,
+        "minimum_price": 45,
+        "precioPorHora": 28,
+        "waste_removal": {
+            "percentage": 15
+        },
+        "pricing_method": "per_quantity",
+        "yield_m2_per_hour": 150,
+        "condition_surcharges": {
+            "descuidado": 20,
+            "muy_descuidado": 50
+        }
+    },
+    "sembrado|Poda de palmeras": {
+        "trunk_finish": 20,
+        "height_prices": {
+            "Roystonea regia": {
+                ">6": 120,
+                "0-6": 55
+            },
+            "Phoenix canariensis": {
+                "0-4": 45,
+                ">10": 150,
+                "4-10": 90
+            },
+            "Phoenix dactylifera": {
+                "0-5": 50,
+                ">15": 220,
+                "5-10": 95,
+                "10-15": 160
+            },
+            "Syagrus romanzoffiana": {
+                "0-5": 45,
+                ">10": 140,
+                "5-10": 85
+            },
+            "Trachycarpus fortunei": {
+                ">6": 95,
+                "0-3": 35,
+                "3-6": 60
+            },
+            "Washingtonia robusta/filifera": {
+                "0-4": 40,
+                ">20": 200,
+                "4-12": 85,
+                "12-20": 140
+            }
+        },
+        "minimum_price": 60,
+        "phytosanitary": 18,
+        "precioPorHora": 35,
+        "waste_removal": {
+            "percentage": 15
+        },
+        "pricing_method": "per_quantity",
+        "access_difficulty": 25,
+        "condition_surcharges": {
+            "normal": 0,
+            "descuidado": 20,
+            "muy_descuidado": 50
+        },
+        "yield_units_per_hour": {
+            "Roystonea regia": {
+                ">6": 0.7,
+                "0-6": 1.2
+            },
+            "Phoenix canariensis": {
+                "0-4": 1.5,
+                ">10": 0.5,
+                "4-10": 0.8
+            },
+            "Phoenix dactylifera": {
+                "0-5": 1.4,
+                ">15": 0.35,
+                "5-10": 0.8,
+                "10-15": 0.5
+            },
+            "Syagrus romanzoffiana": {
+                "0-5": 1.5,
+                ">10": 0.6,
+                "5-10": 0.9
+            },
+            "Trachycarpus fortunei": {
+                ">6": 0.8,
+                "0-3": 2.0,
+                "3-6": 1.2
+            },
+            "Washingtonia robusta/filifera": {
+                "0-4": 1.6,
+                ">20": 0.4,
+                "4-12": 0.9,
+                "12-20": 0.55
+            }
+        }
+    },
+    "sembrado|Poda de árboles": {
+        "formacion": {
+            "large": 110,
+            "small": 35,
+            "medium": 60
+        },
+        "estructural": {
+            "large": 150,
+            "small": 45,
+            "medium": 80
+        },
+        "minimumPrice": 60,
+        "pricing_method": "per_quantity",
+        "difficultyIncrease": 30,
+        "yield_units_per_hour": {
+            "formacion": {
+                "large": 0.8,
+                "small": 2.5,
+                "medium": 1.5
+            },
+            "estructural": {
+                "large": 0.6,
+                "small": 2.0,
+                "medium": 1.2
+            }
+        },
+        "wasteRemovalMultiplier": 15
+    },
+    "completo|Servicios fitosanitarios": {
+        "setos": {
+            "hasta_2m": {
+                "fungicida": 1.8,
+                "insecticida": 1.8,
+                "ecologico_preventivo": 1.2
+            },
+            "mas_de_2m": {
+                "fungicida": 2.6,
+                "insecticida": 2.6,
+                "ecologico_preventivo": 1.8
+            }
+        },
+        "yields": {
+            "setos_ml_per_hour": 60,
+            "cesped_m2_per_hour": 400,
+            "plantas_m2_per_hour": 300,
+            "arboles_units_per_hour": 5,
+            "palmeras_units_per_hour": 4,
+            "endoterapia_units_per_hour": 3
+        },
+        "arboles": {
+            "hasta_3m": {
+                "fungicida": 25,
+                "insecticida": 25,
+                "ecologico_preventivo": 15
+            },
+            "mas_de_3m": {
+                "fungicida": 65,
+                "insecticida": 65,
+                "ecologico_preventivo": 40
+            }
+        },
+        "version": "phytosanitary_v2",
+        "palmeras": {
+            "endoterapia": {
+                "precio_unico": 65
+            },
+            "tradicional": {
+                "hasta_3m": 40,
+                "mas_de_3m": 75
+            }
+        },
+        "minimum_fee": 50,
+        "type_prices": {
+            "Fungicida": {
+                "0-50": 0.2,
+                "200+": 0.2,
+                "50-200": 0.2
+            },
+            "Insecticida": {
+                "0-50": 0.2,
+                "200+": 0.2,
+                "50-200": 0.2
+            }
+        },
+        "minimum_price": 50,
+        "precioPorHora": 35,
+        "importe_minimo": 50,
+        "selected_types": [
+            "Insecticida",
+            "Fungicida"
+        ],
+        "detailed_pricing": {
+            "setos": {
+                "minimo": 50,
+                "altos_curativo": 2.6,
+                "bajos_curativo": 1.8,
+                "altos_preventivo": 1.8,
+                "bajos_preventivo": 1.2
+            },
+            "cesped": {
+                "minimo": 50,
+                "curativo": 0.2,
+                "preventivo": 0.12
+            },
+            "arboles": {
+                "minimo": 50,
+                "grandes_curativo": 65,
+                "medianos_curativo": 40,
+                "pequenos_curativo": 25,
+                "grandes_preventivo": 40,
+                "medianos_preventivo": 25,
+                "pequenos_preventivo": 15
+            },
+            "plantas": {
+                "minimo": 45,
+                "grandes_curativo": 0.45,
+                "medianas_curativo": 0.32,
+                "pequenas_curativo": 0.25,
+                "grandes_preventivo": 0.28,
+                "medianas_preventivo": 0.2,
+                "pequenas_preventivo": 0.15
+            },
+            "palmeras": {
+                "minimo": 60,
+                "altas_cirugia": 160,
+                "altas_curativo": 75,
+                "altas_preventivo": 50,
+                "medianas_cirugia": 120,
+                "pequenas_cirugia": 90,
+                "medianas_curativo": 55,
+                "pequenas_curativo": 40,
+                "medianas_preventivo": 35,
+                "pequenas_preventivo": 25
+            }
+        },
+        "pricing_modifiers": {
+            "eco": {
+                "percentage": 10
+            },
+            "combo": {
+                "two_treatments_percentage": 15,
+                "three_plus_treatments_percentage": 25
+            }
+        },
+        "superficies_plantas": {
+            "hasta_100m2": {
+                "fungicida": 0.2,
+                "insecticida": 0.2,
+                "ecologico_preventivo": 0.12
+            },
+            "mas_de_100m2": {
+                "fungicida": 0.2,
+                "insecticida": 0.2,
+                "ecologico_preventivo": 0.12
+            }
+        },
+        "tratamientos_activos": [
+            "insecticida",
+            "fungicida",
+            "ecologico_preventivo",
+            "endoterapia"
+        ]
+    },
+    "sembrado|Servicios fitosanitarios": {
+        "yields": {
+            "setos_ml_per_hour": 60,
+            "cesped_m2_per_hour": 400,
+            "plantas_m2_per_hour": 300,
+            "arboles_units_per_hour": 5,
+            "palmeras_units_per_hour": 4,
+            "endoterapia_units_per_hour": 3
+        },
+        "version": "phytosanitary_v2",
+        "palmeras": {
+            "endoterapia": {
+                "precio_unico": 65
+            }
+        },
+        "minimum_fee": 50,
+        "minimum_price": 50,
+        "precioPorHora": 35,
+        "importe_minimo": 50,
+        "detailed_pricing": {
+            "setos": {
+                "minimo": 50,
+                "altos_curativo": 2.6,
+                "bajos_curativo": 1.8,
+                "altos_preventivo": 1.8,
+                "bajos_preventivo": 1.2
+            },
+            "cesped": {
+                "minimo": 50,
+                "curativo": 0.20,
+                "preventivo": 0.12
+            },
+            "arboles": {
+                "minimo": 50,
+                "grandes_curativo": 65,
+                "medianos_curativo": 40,
+                "pequenos_curativo": 25,
+                "grandes_preventivo": 40,
+                "medianos_preventivo": 25,
+                "pequenos_preventivo": 15
+            },
+            "plantas": {
+                "minimo": 45,
+                "grandes_curativo": 0.45,
+                "medianas_curativo": 0.32,
+                "pequenas_curativo": 0.25,
+                "grandes_preventivo": 0.28,
+                "medianas_preventivo": 0.20,
+                "pequenas_preventivo": 0.15
+            },
+            "palmeras": {
+                "minimo": 60,
+                "altas_cirugia": 160,
+                "altas_curativo": 75,
+                "altas_preventivo": 50,
+                "medianas_cirugia": 120,
+                "pequenas_cirugia": 90,
+                "medianas_curativo": 55,
+                "pequenas_curativo": 40,
+                "medianas_preventivo": 35,
+                "pequenas_preventivo": 25
+            }
+        },
+        "pricing_modifiers": {
+            "eco": {
+                "percentage": 10
+            },
+            "combo": {
+                "two_treatments_percentage": 15,
+                "three_plus_treatments_percentage": 25
+            }
+        },
+        "tratamientos_activos": [
+            "insecticida",
+            "fungicida",
+            "ecologico_preventivo",
+            "endoterapia"
+        ]
+    },
+    "completo|Desbroce de malas hierbas": {
+        "version": "weeding_v1",
+        "suplementos": {
+            "dificultad_alta": 50,
+            "retirada_restos": 15,
+            "dificultad_media": 25
+        },
+        "importe_minimo": 50,
+        "yield_m2_per_hour": 100,
+        "precio_desbroce_m2": 0.6
+    },
+    "sembrado|Desbroce de malas hierbas": {
+        "suplementos": {
+            "dificultad_alta": 50,
+            "retirada_restos": 20,
+            "dificultad_media": 20
+        },
+        "importe_minimo": 60,
+        "yield_m2_per_hour": 120,
+        "precio_desbroce_m2": 0.35,
+        "precio_herbicida_m2": 0.15
+    },
+    "completo|Poda de plantas y arbustos": {
+        "minimum_price": 45,
+        "precioPorHora": 30,
+        "prices_per_m2": {
+            "grandes": 9,
+            "medianas": 6.5,
+            "pequeñas": 4.5
+        },
+        "waste_removal": {
+            "percentage": 15
+        },
+        "pricing_method": "per_quantity",
+        "yield_m2_per_hour": {
+            "grandes": 5,
+            "medianas": 8,
+            "pequeñas": 12
+        },
+        "condition_surcharges": {
+            "alta": 50,
+            "media": 20
+        }
+    },
+    "sembrado|Poda de plantas y arbustos": {
+        "minimum_price": 45,
+        "precioPorHora": 30,
+        "prices_per_m2": {
+            "grandes": 9,
+            "medianas": 6.5,
+            "pequeñas": 4.5
+        },
+        "waste_removal": {
+            "percentage": 15
+        },
+        "pricing_method": "per_quantity",
+        "yield_m2_per_hour": {
+            "grandes": 5,
+            "medianas": 8,
+            "pequeñas": 12
+        },
+        "condition_surcharges": {
+            "alta": 50,
+            "media": 20
+        }
+    }
+}

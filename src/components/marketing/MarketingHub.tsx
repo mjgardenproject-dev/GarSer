@@ -180,7 +180,7 @@ const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
   const qrContent = contentFor('qr_code');
   const messages = clientMessages({ kind: profile.kind, link: bookingUrl(profile.providerId, 'whatsapp', profile.linkCode), date: new Date() });
   const withYou = profile.kind === 'company' ? 'con vosotros' : 'contigo';
-  const linkButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-base font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+  const linkButton = 'inline-flex min-h-12 flex-auto items-center whitespace-nowrap justify-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-base font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -226,7 +226,7 @@ const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
         >
           <Share2 className="h-5 w-5" aria-hidden="true" /> Compartir mi enlace
         </button>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => void copyLink()} className={linkButton}>
             <Copy className="h-5 w-5 shrink-0" aria-hidden="true" /> Copiar
           </button>

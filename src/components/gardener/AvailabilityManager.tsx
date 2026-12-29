@@ -442,7 +442,6 @@ const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyF
       <AppHeader
         title={inOneWeek ? 'Cambiar una semana' : member ? `Horario de ${member.name}` : 'Mi horario'}
         onBack={onBack ? handleBack : undefined}
-        backLabel="Salir"
       >
         {readOnly ? (
           <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900">

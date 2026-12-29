@@ -22,7 +22,7 @@ interface RecurringSettings {
 }
 
 const WEEKS_LABEL: Record<number, string> = { 2: '2 semanas', 4: '1 mes', 8: '2 meses', 12: '3 meses' };
-const NOTICE_LABEL: Record<number, string> = { 0: 'Sin antelación mínima', 24: '24 horas antes', 48: '48 horas antes', 72: '3 días antes', 168: '1 semana antes' };
+const NOTICE_LABEL: Record<number, string> = { 0: 'Sin antelación mínima', 12: '12 horas antes', 24: '24 horas antes', 48: '48 horas antes', 72: '3 días antes', 168: '1 semana antes' };
 
 interface RecurringScheduleManagerProps {
   onChangePending?: (pending: boolean) => void;
@@ -376,6 +376,7 @@ export default function RecurringScheduleManager({
             >
               <option value="" disabled>Elige una opción</option>
               <option value={0}>Sin antelación mínima</option>
+              <option value={12}>12 horas antes</option>
               <option value={24}>24 horas antes</option>
               <option value={48}>48 horas antes</option>
               <option value={72}>3 días antes</option>

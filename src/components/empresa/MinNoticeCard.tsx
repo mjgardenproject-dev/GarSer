@@ -10,7 +10,8 @@ import { useAuth } from '../../contexts/AuthContext';
 // booking-authority.
 
 const OPTIONS = [
-  { value: 0, label: 'Sin restricción (inmediato)' },
+  { value: 0, label: 'Sin antelación mínima' },
+  { value: 12, label: '12 horas antes' },
   { value: 24, label: '24 horas antes' },
   { value: 48, label: '48 horas antes' },
   { value: 72, label: '3 días antes' },

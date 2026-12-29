@@ -91,6 +91,10 @@ El cambio visible. Va junto: el menú sin sus pantallas dejaría cosas sin sitio
 - **Hecho cuando:** guardar sin tocar nada deja exactamente los mismos datos en los 7 servicios.
 
 ### Fase 5 · Repaso y limpieza
+
+> **Hecha (2026-12-29), pendiente de fusionar.** El usuario eligió con boceto: horario con un día por línea (`WeekHours.tsx`, sobre el modelo de tramos de `src/activation/scheduleModel.ts`; la cuadrícula queda para «Cambiar solo una semana») y «Conseguir clientes» con el enlace arriba y el resto plegado. «Atrás»: `src/hooks/useBackGuard.ts`. Pruebas en garser.es: sección 66.
+>
+> Queda: algún correo nombra aún el menú antiguo (`bookingEmailCopy.ts` dice «Mis reservas» al profesional; `quoteRequests.ts` dice «Mi perfil → Servicios», que la web ya traduce). Cambiarlo exige desplegar funciones: hacerlo con el próximo despliegue. No se ha pasado por el simulador de iPhone.
 - Horario (103 controles hoy) y «Conseguir clientes» (más de 5 pantallas de alto): simplificar con boceto previo.
 - Textos, ayuda, cuestionario y correos que nombren botones que ya no existen («Panel», «Mi Perfil»).
 - El botón «atrás» del móvil, con un servicio abierto, sale de la pantalla y pierde lo escrito: que cierre solo el servicio. En palmeras, las explicaciones de cada estado solo salen al pasar el ratón.

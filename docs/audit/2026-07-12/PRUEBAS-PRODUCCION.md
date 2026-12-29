@@ -2372,6 +2372,19 @@ Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es, e
 - [ ] 65.5 Cerrar con cambios sin guardar: pregunta si quieres guardarlos.
 - [ ] 65.6 Equipo, «Reparto de trabajos»: se ve quién va a cada trabajo; en «Más ajustes», personas a la vez, trabajos partidos y antelación. Cambiar uno, salir y volver: sigue cambiado.
 
+## Sección 66 — Horario por días, «Conseguir clientes» y «atrás» (menú único, fase 5 · 2026-12-29)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 66.1 «Agenda» → «Mi horario»: un día por línea, con las mismas horas que tenías.
+- [ ] 66.2 Tocar un día, «Añadir un descanso» y guardar. Desde otra cuenta, como cliente: esas horas ya no salen. **Ojo:** al cambiar las horas se pierden los días bloqueados a mano (lo avisa antes de guardar, como siempre).
+- [ ] 66.3 «Más ajustes»: cambiar solo la antelación. El aviso dice que tu agenda no se toca, y los días bloqueados siguen.
+- [ ] 66.4 «Cambiar solo una semana»: quitar unas horas y guardar. El horario de siempre no cambia.
+- [ ] 66.5 «Atrás» del móvil (gesto o botón) con un servicio abierto: vuelve a la lista de servicios. Con un precio cambiado, pregunta antes.
+- [ ] 66.6 «Atrás» del móvil en «Mi horario» con cambios: pregunta antes. «No guardar» sale a la pantalla de la que venías.
+- [ ] 66.7 «Conseguir clientes»: compartir el enlace, descargar el QR, abrir un mensaje de WhatsApp y un material para imprimir.
+- [ ] 66.8 Equipo: «Horario» de un empleado se ve igual, por días, y guarda. El empleado lo ve, pero no lo puede cambiar.
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.
@@ -2417,6 +2430,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 63 verde — menú único (63.2, 63.7 y 63.8 son bloqueantes: contestar y enlaces de los correos) |
 | [ ] | Sección 64 verde — Agenda (64.2 y 64.4 son bloqueantes: bloquear y respetar reservas) |
 | [ ] | Sección 65 verde — Servicios, precios y reparto (65.2 y 65.3 son bloqueantes: los precios son los de siempre) |
+| [ ] | Sección 66 verde — Horario, «Conseguir clientes» y «atrás» (66.1, 66.2 y 66.6 son bloqueantes) |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**

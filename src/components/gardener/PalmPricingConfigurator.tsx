@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AlertCircle, Info, Trash2 } from 'lucide-react';
+import { AlertCircle, Trash2 } from 'lucide-react';
 import { PalmPricingConfig, PalmSpecies, PalmCondition } from '../../types';
 import { UnifiedNumericInput } from './UnifiedNumericInput';
 import PricingIntro from './PricingIntro';
@@ -623,24 +623,16 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
           </h4>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 group relative">
+              <div className="min-w-0 pr-3">
                 <span className="text-sm font-medium text-gray-900 block">Normal</span>
-                <Info className="w-4 h-4 text-gray-400 cursor-help group-hover:text-blue-500 transition-colors" />
-                <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2 w-[250px] sm:w-64 p-2 bg-gray-900 text-white text-sm rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 text-left sm:text-center pointer-events-none">
-                  Palmera con mantenimiento regular. Presenta hojas secas habituales pero no acumulación. Es una poda estándar que no requiere tiempo ni esfuerzo adicional.
-                  <div className="absolute -bottom-1 left-12 sm:left-1/2 sm:-translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
-                </div>
+                <p className="mt-1 text-sm text-gray-600">Hojas secas habituales. Poda normal, sin más esfuerzo.</p>
               </div>
-              <span className="text-sm font-medium text-green-600 bg-green-50 px-3 py-1 rounded-full">Sin recargo</span>
+              <span className="shrink-0 text-sm font-medium text-green-700 bg-green-50 px-3 py-1 rounded-full">Sin recargo</span>
             </div>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 group relative">
+              <div className="min-w-0 pr-3">
                 <span className="text-sm font-medium text-gray-900 block">Descuidado</span>
-                <Info className="w-4 h-4 text-gray-400 cursor-help group-hover:text-blue-500 transition-colors" />
-                <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2 w-[250px] sm:w-64 p-2 bg-gray-900 text-white text-sm rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 text-left sm:text-center pointer-events-none">
-                  Palmera con una falda (acumulación de hojas secas) de tamaño moderado. Implica una dificultad técnica y un tiempo de ejecución superiores a la poda estándar.
-                  <div className="absolute -bottom-1 left-12 sm:left-1/2 sm:-translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
-                </div>
+                <p className="mt-1 text-sm text-gray-600">Falda de hojas secas moderada: más trabajo y más tiempo.</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-gray-600 text-sm font-medium">+</span>
@@ -661,13 +653,9 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 group relative">
+              <div className="min-w-0 pr-3">
                 <span className="text-sm font-medium text-gray-900 block">Muy descuidado</span>
-                <Info className="w-4 h-4 text-gray-400 cursor-help group-hover:text-blue-500 transition-colors" />
-                <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2 w-[250px] sm:w-64 p-2 bg-gray-900 text-white text-sm rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 text-left sm:text-center pointer-events-none">
-                  Palmera en estado de abandono notable. Presenta una falda grande y densa. Exige al podador el nivel máximo de esfuerzo y tiempo para su limpieza y preparación.
-                  <div className="absolute -bottom-1 left-12 sm:left-1/2 sm:-translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
-                </div>
+                <p className="mt-1 text-sm text-gray-600">Abandonada, con una falda grande y densa: el máximo esfuerzo.</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-gray-600 text-sm font-medium">+</span>

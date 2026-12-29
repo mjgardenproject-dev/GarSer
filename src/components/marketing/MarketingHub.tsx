@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Copy, Download, Lightbulb, Loader2, Lock, MessageCircle, Share2 } from 'lucide-react';
+import { ArrowRight, ChevronRight, Copy, Download, Lightbulb, Loader2, Lock, MessageCircle, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProviderSetupStatus } from '../../hooks/useProviderSetupStatus';
 import { useMarketingProfile } from '../../hooks/useMarketingProfile';
 import { usePublicBillingTerms } from '../../hooks/usePublicBillingTerms';
 import { ownClientsLine } from '../../config/billingCopy';
+import FoldSection from '../common/FoldSection';
+import { useBackGuard } from '../../hooks/useBackGuard';
 import MaterialEditor from './MaterialEditor';
 import MaterialPreview from './MaterialPreview';
 import { getMaterial, PRINT_MATERIAL_IDS, thumbnailSize, type MaterialId } from '../../utils/marketing/materials';
@@ -57,6 +59,13 @@ const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
   const [options, setOptions] = useState<MarketingOptions | null>(null);
   const [openMaterial, setOpenMaterial] = useState<MaterialId | null>(null);
   const [qrBusy, setQrBusy] = useState(false);
+
+  const closeMaterial = () => {
+    setOpenMaterial(null);
+    window.scrollTo({ top: 0 });
+  };
+  // El «atrás» del móvil, con un material abierto, vuelve a la lista.
+  useBackGuard(openMaterial !== null, closeMaterial);
 
   const visibleServices = useMemo(() => (status?.services ?? []).filter((s) => s.visible).map((s) => s.name), [status]);
   const canDownload = Boolean(status && !status.suspended && visibleServices.length > 0);
@@ -162,32 +171,19 @@ const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
         avatar={avatar}
         options={options}
         onOptionsChange={changeOptions}
-        onBack={() => {
-          setOpenMaterial(null);
-          window.scrollTo({ top: 0 });
-        }}
+        onBack={closeMaterial}
         onCompleteAccount={onCompleteAccount}
       />
     );
   }
 
-  const social = getMaterial('social');
-  const socialContent = contentFor('social');
   const qrContent = contentFor('qr_code');
   const messages = clientMessages({ kind: profile.kind, link: bookingUrl(profile.providerId, 'whatsapp', profile.linkCode), date: new Date() });
-  const sectionTitle = 'mb-3 text-lg font-bold text-gray-900';
   const withYou = profile.kind === 'company' ? 'con vosotros' : 'contigo';
+  const linkButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-base font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8">
-      <header className="rounded-2xl bg-[#0E3A22] p-5 text-white sm:p-7">
-        <h2 className="text-2xl font-bold sm:text-3xl">Date a conocer</h2>
-        <p className="mt-2 max-w-2xl text-base text-white/90">
-          Todo lo que descargues lleva tu QR: quien lo escanea ve tu perfil y reserva {withYou} online.
-        </p>
-        <p className="mt-2 text-sm font-semibold text-[#7BE36F]">{ownClientsLine(billingTerms)}</p>
-      </header>
-
+    <div className="mx-auto w-full max-w-3xl space-y-6">
       {!canDownload && (
         <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between" role="status">
           <p className="flex items-start gap-2">
@@ -206,77 +202,86 @@ const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
         </div>
       )}
 
-      {/* Tu QR y tu enlace */}
       <section aria-labelledby="qr-title" className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-        <h2 id="qr-title" className={sectionTitle}>Tu QR y tu enlace</h2>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          {qrContent && (
-            <MaterialPreview
-              material="qr_code"
-              size={getMaterial('qr_code').sizes[0]}
-              content={qrContent}
-              avatar={avatar}
-              maxSide={480}
-              delayMs={0}
-              label="Tu código QR"
-              className="mx-auto w-44 shrink-0 sm:mx-0"
-            />
-          )}
-          <div className="min-w-0 flex-1 space-y-3">
-            <p className="text-sm text-gray-600">Quien lo escanee o abra el enlace verá tu perfil y podrá reservar {withYou} online.</p>
-            <p className="truncate rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-800" title={link}>{link}</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => void copyLink()} className="inline-flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-gray-200 px-3 text-sm font-bold text-gray-800 hover:bg-gray-50">
-                <Copy className="h-4 w-4" aria-hidden="true" /> Copiar enlace
-              </button>
-              <button type="button" onClick={() => void shareLink()} className="inline-flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-gray-200 px-3 text-sm font-bold text-gray-800 hover:bg-gray-50">
-                <Share2 className="h-4 w-4" aria-hidden="true" /> Compartir enlace
-              </button>
-              <button
-                type="button"
-                onClick={() => void downloadQr()}
-                disabled={!canDownload || qrBusy}
-                className="inline-flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-gray-200 px-3 text-sm font-bold text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {qrBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />} Descargar QR
-              </button>
-            </div>
-          </div>
+        <h2 id="qr-title" className="text-xl font-bold text-gray-900">Tu enlace y tu QR</h2>
+        <p className="mt-1 text-base text-gray-700">Quien lo abra o lo escanee ve tu perfil y reserva {withYou} online.</p>
+        <p className="mt-2 text-base font-semibold text-emerald-800">{ownClientsLine(billingTerms)}</p>
+        {qrContent && (
+          <MaterialPreview
+            material="qr_code"
+            size={getMaterial('qr_code').sizes[0]}
+            content={qrContent}
+            avatar={avatar}
+            maxSide={480}
+            delayMs={0}
+            label="Tu código QR"
+            className="mx-auto mt-4 w-44"
+          />
+        )}
+        <p className="mt-4 truncate text-center text-sm text-gray-600" title={link}>{link}</p>
+        <button
+          type="button"
+          onClick={() => void shareLink()}
+          className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-base font-bold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+        >
+          <Share2 className="h-5 w-5" aria-hidden="true" /> Compartir mi enlace
+        </button>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => void copyLink()} className={linkButton}>
+            <Copy className="h-5 w-5 shrink-0" aria-hidden="true" /> Copiar
+          </button>
+          <button type="button" onClick={() => void downloadQr()} disabled={!canDownload || qrBusy} className={`${linkButton} disabled:cursor-not-allowed disabled:opacity-50`}>
+            {qrBusy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden="true" /> : <Download className="h-5 w-5 shrink-0" aria-hidden="true" />} Descargar QR
+          </button>
         </div>
       </section>
 
-      {/* Redes sociales */}
-      <section aria-labelledby="social-title">
-        <h2 id="social-title" className={sectionTitle}>Para tus redes</h2>
-        <button
-          type="button"
-          onClick={() => setOpenMaterial('social')}
-          className="group flex w-full flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 text-left hover:border-emerald-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 sm:flex-row sm:items-center sm:p-6"
-        >
-          {socialContent && (
-            <MaterialPreview
-              material="social"
-              size={social.sizes[0]}
-              content={socialContent}
-              avatar={avatar}
-              maxSide={600}
-              label="Tu flyer para redes"
-              className="mx-auto w-40 shrink-0 sm:mx-0 sm:w-48"
-            />
-          )}
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-bold text-gray-900">{social.title}</span>
-            <span className="mt-1 block text-gray-600">{social.use} En 4 tamaños: publicación, cuadrada, historia y horizontal.</span>
-            <span className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 font-bold text-white group-hover:bg-emerald-800">
-              Crear mi flyer <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </span>
-        </button>
-      </section>
+      <FoldSection title="Mensajes para WhatsApp" summary={`${messages.length} mensajes listos para tus clientes de siempre`}>
+        <ul className="grid gap-3 md:grid-cols-3">
+          {messages.map((message) => (
+            <li key={message.id} className="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4">
+              <p className="font-bold text-gray-900">{message.title}</p>
+              <p className="mt-2 flex-1 text-sm text-gray-700 [overflow-wrap:anywhere]">{message.text}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                  href={whatsappUrl(message.text)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-700 px-3 text-base font-bold text-white hover:bg-emerald-800"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(message.text).then(
+                      () => toast.success('Mensaje copiado'),
+                      () => toast.error('No se ha podido copiar'),
+                    );
+                  }}
+                  className="inline-flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-gray-200 px-3 text-sm font-bold text-gray-800 hover:bg-gray-50"
+                >
+                  <Copy className="h-4 w-4" aria-hidden="true" /> Copiar
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </FoldSection>
 
-      {/* Para imprimir */}
-      <section aria-labelledby="print-title">
-        <h2 id="print-title" className={sectionTitle}>Para imprimir</h2>
+      <button
+        type="button"
+        onClick={() => setOpenMaterial('social')}
+        className="flex min-h-14 w-full items-center gap-3 border-t border-gray-200 pt-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 [touch-action:manipulation]"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-bold text-gray-900">{getMaterial('social').title}</span>
+          <span className="block text-base text-gray-600">Para Instagram, Facebook y los estados de WhatsApp</span>
+        </span>
+        <ChevronRight className="h-6 w-6 shrink-0 text-gray-500" aria-hidden="true" />
+      </button>
+
+      <FoldSection title="Para imprimir" summary="Tarjetas, flyers, vinilo, carteles y pegatinas">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {PRINT_MATERIAL_IDS.map((id) => {
             const material = getMaterial(id);
@@ -311,47 +316,9 @@ const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
             );
           })}
         </ul>
-      </section>
+      </FoldSection>
 
-      {/* Mensajes para tus clientes */}
-      <section aria-labelledby="messages-title">
-        <h2 id="messages-title" className={sectionTitle}>Mensajes para tus clientes</h2>
-        <p className="mb-3 text-sm text-gray-600">Mándaselos por WhatsApp a tus clientes de siempre: con tu enlace reservan {withYou} online.</p>
-        <ul className="grid gap-3 md:grid-cols-3">
-          {messages.map((message) => (
-            <li key={message.id} className="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4">
-              <p className="font-bold text-gray-900">{message.title}</p>
-              <p className="mt-2 flex-1 text-sm text-gray-700 [overflow-wrap:anywhere]">{message.text}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a
-                  href={whatsappUrl(message.text)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(message.text).then(
-                      () => toast.success('Mensaje copiado'),
-                      () => toast.error('No se ha podido copiar'),
-                    );
-                  }}
-                  className="inline-flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-gray-200 px-3 text-sm font-bold text-gray-800 hover:bg-gray-50"
-                >
-                  <Copy className="h-4 w-4" aria-hidden="true" /> Copiar
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Ideas para promocionarte */}
-      <section aria-labelledby="tips-title" className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-        <h2 id="tips-title" className={sectionTitle}>Ideas para promocionarte</h2>
+      <FoldSection title="Ideas para promocionarte" summary={`${TIPS.length} ideas que funcionan`}>
         <ul className="grid gap-4 sm:grid-cols-2">
           {TIPS.map((tip) => (
             <li key={tip.title} className="flex gap-3">
@@ -363,7 +330,7 @@ const MarketingHub: React.FC<Props> = ({ onCompleteAccount }) => {
             </li>
           ))}
         </ul>
-      </section>
+      </FoldSection>
     </div>
   );
 };

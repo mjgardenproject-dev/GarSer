@@ -39,12 +39,11 @@ const services = [
 ];
 
 const renderTab = (props: Partial<React.ComponentProps<typeof ServicesTab>> = {}) => {
-  const handlers = { handleToggleService: vi.fn(), handleExpand: vi.fn() };
+  const handlers = { handleToggleService: vi.fn() };
   render(
     <ServicesTab
       sortedServices={services}
       watchedServices={['s-lawn']}
-      expandedServiceId={null}
       handleWrapperSave={vi.fn()}
       configs={{} as never}
       setConfigs={{} as never}
@@ -83,11 +82,10 @@ describe('ServicesTab · botón «Activar» (fallo 7.1)', () => {
   });
 
   it('uno sin configurar NO se activa: explica y abre su configuración', () => {
-    const { handleToggleService, handleExpand } = renderTab();
+    const { handleToggleService } = renderTab();
     fireEvent.click(screen.getByRole('button', { name: /Poda de árboles: primero hay que configurar/ }));
     expect(handleToggleService).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith('Primero pon el precio de Poda de árboles.', expect.anything());
-    expect(handleExpand).toHaveBeenCalledWith('s-tree');
     expect(screen.getByRole('dialog').textContent).toContain('Poda de árboles');
   });
 

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   settingsData: null as any,
   toastError: vi.fn(),
   upserts: [] as any[],
+  inserts: [] as any[],
   deletes: [] as string[],
 }));
 
@@ -29,7 +30,7 @@ vi.mock('../../lib/supabase', () => {
       select: vi.fn(() => builder),
       eq: vi.fn(() => builder),
       delete: vi.fn(() => { mocks.deletes.push(table); return builder; }),
-      insert: vi.fn(() => Promise.resolve({ error: null })),
+      insert: vi.fn((rows: unknown) => { mocks.inserts.push(rows); return Promise.resolve({ error: null }); }),
       upsert: vi.fn((row: unknown) => { mocks.upserts.push(row); return Promise.resolve({ error: null }); }),
       maybeSingle: vi.fn(() => Promise.resolve({ data: mocks.settingsData, error: null })),
       single: vi.fn(() =>
@@ -59,138 +60,113 @@ vi.mock('../../lib/supabase', () => {
 
 import RecurringScheduleManager from './RecurringScheduleManager';
 
-const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const rule = (day: number, from: string, to: string) => ({ day_of_week: day, start_time: `${from}:00`, end_time: `${to}:00` });
+const loaded = () => screen.findByText(/horario de siempre/, { selector: 'h2' });
+const weeks = () => screen.getByLabelText(/semanas de agenda/) as HTMLSelectElement;
+const notice = () => screen.getByLabelText(/Antelación mínima/) as HTMLSelectElement;
+const day = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
-describe('RecurringScheduleManager — estado vacío por defecto', () => {
+// Un día por línea (2026-12-29). Nada viene preconfigurado: ni horas, ni «1 mes», ni «24 horas» (fallo 5b, 2026-11-05).
+describe('RecurringScheduleManager', () => {
   beforeEach(() => {
     mocks.user = { id: 'gardener-1' };
     mocks.schedulesData = [];
     mocks.settingsData = null;
     mocks.upserts = [];
+    mocks.inserts = [];
     mocks.deletes = [];
   });
-
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
 
-  it('no resalta ningún día cuando no hay horario guardado', async () => {
+  it('sin horario: no inventa ninguno, ofrece tres para empezar y dice qué falta', async () => {
     render(<RecurringScheduleManager />);
-
-    // Espera a que termine la carga (aparecen los botones de día).
-    const lunes = await screen.findByTitle('Lunes');
-    expect(lunes).toBeTruthy();
-
-    for (const name of DAY_NAMES) {
-      const pill = screen.getByTitle(name);
-      // El estado "seleccionado" usa bg-green-600; en vacío no debe aparecer.
-      expect(pill.className).not.toContain('bg-green-600');
-    }
-  });
-
-  it('muestra la guía de funcionamiento al jardinero', async () => {
-    render(<RecurringScheduleManager />);
-    await waitFor(() => expect(screen.getByText('Cómo funciona tu horario')).toBeTruthy());
-  });
-
-  it('ofrece 7:00 como inicio y 20:00 como fin seleccionables', async () => {
-    render(<RecurringScheduleManager />);
-    await screen.findByTitle('Lunes');
-
-    // "Desde" incluye 07:00; "Hasta" incluye 20:00.
-    expect(screen.getAllByRole('option', { name: '07:00' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('option', { name: '20:00' }).length).toBeGreaterThan(0);
-  });
-});
-
-// Fallo 5b (2026-11-05): nada viene preconfigurado. Ni la franja 9-17, ni «1 mes», ni «24 horas».
-describe('RecurringScheduleManager — sin valores preconfigurados', () => {
-  beforeEach(() => {
-    mocks.user = { id: 'gardener-1' };
-    mocks.schedulesData = [];
-    mocks.settingsData = null;
-    mocks.upserts = [];
-  });
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
-  const selects = () => screen.getAllByRole('combobox') as HTMLSelectElement[]; // desde, hasta, semanas, antelación
-
-  it('la franja y las reglas arrancan vacías, con «Elige…» y sin 9:00-17:00', async () => {
-    render(<RecurringScheduleManager />);
-    await screen.findByTitle('Lunes');
-    const [desde, hasta, semanas, antelacion] = selects();
-    expect(desde.value).toBe('');
-    expect(hasta.value).toBe('');
-    expect(semanas.value).toBe('');
-    expect(antelacion.value).toBe('');
-    expect(screen.getAllByText('Elige hora').length).toBe(2);
-    expect(screen.getAllByText('Elige una opción').length).toBe(2);
-  });
-
-  it('los selectores son de 16 px en el móvil (si no, iOS hace zoom al tocarlos)', async () => {
-    render(<RecurringScheduleManager />);
-    await screen.findByTitle('Lunes');
-    for (const select of selects()) expect(select.className).toContain('text-base');
-  });
-
-  it('avisa de lo que queda por configurar y el aviso se va vaciando según elige', async () => {
-    render(<RecurringScheduleManager />);
-    await screen.findByTitle('Lunes');
-    expect(screen.getByText('Te quedan cosas por configurar en tu horario')).toBeTruthy();
+    await loaded();
+    expect(screen.queryByRole('button', { name: /^Lunes \d/ })).toBeNull();
+    expect(weeks().value).toBe('');
+    expect(notice().value).toBe('');
     expect(screen.getByText('Los días y las horas en que trabajas')).toBeTruthy();
     expect(screen.getByText('Cuántas semanas de agenda quieres abrir')).toBeTruthy();
     expect(screen.getByText('Con cuánta antelación pueden reservarte')).toBeTruthy();
 
-    const [, , semanas, antelacion] = selects();
-    fireEvent.change(semanas, { target: { value: '4' } });
-    fireEvent.change(antelacion, { target: { value: '24' } });
-    expect(screen.queryByText('Cuántas semanas de agenda quieres abrir')).toBeNull();
-    expect(screen.queryByText('Con cuánta antelación pueden reservarte')).toBeNull();
-    expect(screen.getByText('Los días y las horas en que trabajas')).toBeTruthy();
-  });
-
-  it('marcar un día NO rellena el calendario si no hay franja; con días Y franja, sí', async () => {
-    render(<RecurringScheduleManager />);
-    await screen.findByTitle('Lunes');
-    fireEvent.click(screen.getByTitle('Lunes'));
-    // Sigue sin horas: el aviso lo dice y pide la franja.
-    expect(screen.getByText('Los días y las horas en que trabajas')).toBeTruthy();
-    expect(screen.getByText('Elige también de qué hora a qué hora trabajas para rellenar el calendario.')).toBeTruthy();
-
-    const [desde, hasta] = selects();
-    fireEvent.change(desde, { target: { value: '9' } });
-    expect(screen.getByText('Los días y las horas en que trabajas')).toBeTruthy(); // aún falta la hora final
-    fireEvent.change(hasta, { target: { value: '14' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lunes a viernes, 8:00-17:00' }));
+    expect(day('Lunes').textContent).toContain('8:00 a 17:00');
+    expect(day('Sábado').textContent).toContain('No trabajo');
     expect(screen.queryByText('Los días y las horas en que trabajas')).toBeNull();
+    fireEvent.change(weeks(), { target: { value: '4' } });
+    fireEvent.change(notice(), { target: { value: '24' } });
+    expect(screen.queryByText('Te quedan cosas por configurar en tu horario')).toBeNull();
   });
 
-  it('un horario ya guardado se carga tal cual, y «Sin restricción» (0 h) no se convierte en «24 horas»', async () => {
-    mocks.schedulesData = [{ day_of_week: 1, start_time: '08:00:00', end_time: '12:00:00' }];
+  it('los selectores son de 16 px en el móvil (si no, iOS hace zoom al tocarlos)', async () => {
+    mocks.schedulesData = [rule(1, '08:00', '12:00')];
+    render(<RecurringScheduleManager />);
+    await loaded();
+    fireEvent.click(day('Lunes'));
+    for (const select of screen.getAllByRole('combobox')) expect(select.className).toContain('text-base');
+  });
+
+  it('un horario guardado se lee tal cual, con su descanso, y «Sin antelación» (0 h) no se convierte en «24 horas»', async () => {
+    mocks.schedulesData = [rule(1, '08:00', '14:00'), rule(1, '16:00', '19:00'), rule(2, '07:00', '20:00')];
     mocks.settingsData = { weeks_to_maintain: 8, min_notice_hours: 0 };
     render(<RecurringScheduleManager />);
-    await screen.findByTitle('Lunes');
-    await waitFor(() => expect(selects()[2].value).toBe('8'));
-    const [desde, hasta, semanas, antelacion] = selects();
-    expect(desde.value).toBe('8');
-    expect(hasta.value).toBe('12');
-    expect(semanas.value).toBe('8');
-    expect(antelacion.value).toBe('0');
-    expect(screen.queryByText('Te quedan cosas por configurar en tu horario')).toBeNull();
+    await loaded();
+    expect(day('Lunes').textContent).toBe('Lunes8:00 a 14:0016:00 a 19:00');
+    expect(day('Martes').textContent).toBe('Martes7:00 a 20:00');
+    expect(day('Domingo').textContent).toBe('DomingoNo trabajo');
+    fireEvent.click(screen.getByRole('button', { name: /Más ajustes/ }));
+    expect(weeks().value).toBe('8');
+    expect(notice().value).toBe('0');
+  });
+
+  it('cambiar un día guarda solo ese día distinto; los demás siguen igual', async () => {
+    mocks.schedulesData = [rule(1, '08:00', '18:00'), rule(2, '08:00', '18:00')];
+    mocks.settingsData = { weeks_to_maintain: 4, min_notice_hours: 24 };
+    let save: () => Promise<boolean> = async () => false;
+    render(<RecurringScheduleManager registerSaveHandler={(fn) => { save = fn; }} />);
+    await loaded();
+    fireEvent.click(day('Lunes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir un descanso' }));
+    expect(day('Lunes').textContent).toBe('Lunes8:00 a 14:0016:00 a 18:00');
+    fireEvent.change(screen.getByLabelText('Lunes, desde'), { target: { value: '9' } });
+    expect(await save()).toBe(true);
+    expect(mocks.inserts.flat().map((r) => `${r.day_of_week} ${r.start_time}-${r.end_time}`)).toEqual([
+      '1 09:00:00-14:00:00', '1 16:00:00-18:00:00', '2 08:00:00-18:00:00',
+    ]);
+  });
+
+  it('copiar a los demás días que trabaja no abre los que tiene libres', async () => {
+    mocks.schedulesData = [rule(1, '09:00', '13:00'), rule(2, '08:00', '18:00'), rule(3, '08:00', '18:00')];
+    render(<RecurringScheduleManager />);
+    await loaded();
+    fireEvent.click(day('Lunes'));
+    fireEvent.click(screen.getByRole('button', { name: /demás días que trabajo/ }));
+    for (const name of ['Lunes', 'Martes', 'Miércoles']) expect(day(name).textContent).toContain('9:00 a 13:00');
+    expect(day('Jueves').textContent).toContain('No trabajo');
+  });
+
+  it('un día se puede dejar libre y volver a trabajar con el horario de los otros', async () => {
+    mocks.schedulesData = [rule(1, '09:00', '13:00'), rule(2, '08:00', '18:00')];
+    render(<RecurringScheduleManager />);
+    await loaded();
+    fireEvent.click(day('Martes'));
+    fireEvent.click(screen.getByRole('button', { name: 'No trabajo' }));
+    expect(day('Martes').textContent).toBe('MartesNo trabajo');
+    fireEvent.click(screen.getByRole('button', { name: 'Trabajo' }));
+    expect(day('Martes').textContent).toContain('9:00 a 13:00');
   });
 
   it('sin las reglas elegidas no se puede guardar: lo dice, marca los campos y no guarda ni abre la confirmación', async () => {
     let trigger: () => void = () => {};
     render(<RecurringScheduleManager registerExplicitSaveTrigger={(fn) => { trigger = fn; }} />);
-    await screen.findByTitle('Lunes');
+    await loaded();
     act(() => trigger());
     expect(mocks.toastError).toHaveBeenCalledWith('Antes de guardar, elige las semanas de agenda y la antelación mínima.');
-    expect(screen.queryByText('¿Confirmar nuevo horario fijo?')).toBeNull();
+    expect(screen.queryByText('¿Cambiar tu horario de siempre?')).toBeNull();
     expect(mocks.upserts).toHaveLength(0);
-    const [, , semanas, antelacion] = selects();
+    const [semanas, antelacion] = [weeks(), notice()];
     expect(semanas.getAttribute('aria-invalid')).toBe('true');
     expect(antelacion.getAttribute('aria-invalid')).toBe('true');
   });
@@ -198,7 +174,7 @@ describe('RecurringScheduleManager — sin valores preconfigurados', () => {
   it('«Guardar y salir» (guardado directo) también se detiene sin las reglas', async () => {
     let save: () => Promise<boolean> = async () => true;
     render(<RecurringScheduleManager registerSaveHandler={(fn) => { save = fn; }} />);
-    await screen.findByTitle('Lunes');
+    await loaded();
     expect(await save()).toBe(false);
     expect(mocks.upserts).toHaveLength(0);
   });
@@ -209,9 +185,8 @@ describe('RecurringScheduleManager — sin valores preconfigurados', () => {
     let trigger: () => void = () => {};
     let save: () => Promise<boolean> = async () => true;
     render(<RecurringScheduleManager registerExplicitSaveTrigger={(fn) => { trigger = fn; }} registerSaveHandler={(fn) => { save = fn; }} />);
-    await screen.findByTitle('Lunes');
-    await waitFor(() => expect(selects()[2].value).toBe('8'));
-    fireEvent.change(selects()[3], { target: { value: '48' } });
+    await loaded();
+    fireEvent.change(notice(), { target: { value: '48' } });
     act(() => trigger());
     expect(await screen.findByText('¿Guardar los cambios?')).toBeTruthy();
     expect(screen.getByText(/no se toca/)).toBeTruthy();
@@ -227,11 +202,11 @@ describe('RecurringScheduleManager — sin valores preconfigurados', () => {
     let trigger: () => void = () => {};
     let save: () => Promise<boolean> = async () => true;
     render(<RecurringScheduleManager registerExplicitSaveTrigger={(fn) => { trigger = fn; }} registerSaveHandler={(fn) => { save = fn; }} />);
-    await screen.findByTitle('Lunes');
-    await waitFor(() => expect(selects()[2].value).toBe('8'));
-    fireEvent.change(selects()[1], { target: { value: '14' } });
+    await loaded();
+    fireEvent.click(day('Lunes'));
+    fireEvent.change(screen.getByLabelText('Lunes, hasta'), { target: { value: '14' } });
     act(() => trigger());
-    expect(await screen.findByText('¿Confirmar nuevo horario fijo?')).toBeTruthy();
+    expect(await screen.findByText('¿Cambiar tu horario de siempre?')).toBeTruthy();
     expect(screen.getByText(/se perderán/)).toBeTruthy();
     expect(await save()).toBe(true);
     expect(mocks.deletes).toContain('recurring_schedules');
@@ -241,12 +216,11 @@ describe('RecurringScheduleManager — sin valores preconfigurados', () => {
     let trigger: () => void = () => {};
     let save: () => Promise<boolean> = async () => true;
     render(<RecurringScheduleManager registerExplicitSaveTrigger={(fn) => { trigger = fn; }} registerSaveHandler={(fn) => { save = fn; }} />);
-    await screen.findByTitle('Lunes');
-    const [, , semanas, antelacion] = selects();
-    fireEvent.change(semanas, { target: { value: '12' } });
-    fireEvent.change(antelacion, { target: { value: '48' } });
+    await loaded();
+    fireEvent.change(weeks(), { target: { value: '12' } });
+    fireEvent.change(notice(), { target: { value: '48' } });
     trigger();
-    expect(await screen.findByText('¿Confirmar nuevo horario fijo?')).toBeTruthy();
+    expect(await screen.findByText('¿Cambiar tu horario de siempre?')).toBeTruthy();
     expect(await save()).toBe(true);
     expect(mocks.upserts[0]).toMatchObject({ gardener_id: 'gardener-1', weeks_to_maintain: 12, min_notice_hours: 48 });
   });
@@ -254,8 +228,8 @@ describe('RecurringScheduleManager — sin valores preconfigurados', () => {
   it('un empleado (hideMinNotice) que guarda SU horario: no se envía la antelación (no es suya)', async () => {
     let save: () => Promise<boolean> = async () => false;
     render(<RecurringScheduleManager hideMinNotice registerSaveHandler={(fn) => { save = fn; }} />);
-    await screen.findByTitle('Lunes');
-    fireEvent.change(selects()[2], { target: { value: '4' } }); // solo las semanas
+    await loaded();
+    fireEvent.change(weeks(), { target: { value: '4' } }); // solo las semanas
     expect(await save()).toBe(true);
     expect(mocks.upserts[0]).toMatchObject({ gardener_id: 'gardener-1', weeks_to_maintain: 4 });
     expect(mocks.upserts[0]).not.toHaveProperty('min_notice_hours');
@@ -263,10 +237,10 @@ describe('RecurringScheduleManager — sin valores preconfigurados', () => {
 
   it('el dueño que prepara el horario de un empleado lee «trabaja», no «trabajas»', async () => {
     render(<RecurringScheduleManager hideMinNotice member={{ memberId: 'm1', userId: 'u2', name: 'Luis' }} />);
-    await screen.findByTitle('Lunes');
+    await loaded();
     expect(screen.getByText('Quedan cosas por configurar en su horario')).toBeTruthy();
     expect(screen.getByText('Los días y las horas en que trabaja')).toBeTruthy();
-    expect(screen.getByText(/Marca los días en que trabaja y elige/)).toBeTruthy();
+    expect(screen.getByText('Su horario de siempre')).toBeTruthy();
   });
 
   it('en el horario de un empleado la antelación no cuenta (la decide su empresa): solo piden las semanas', async () => {
@@ -278,7 +252,7 @@ describe('RecurringScheduleManager — sin valores preconfigurados', () => {
         registerExplicitSaveTrigger={(fn) => { trigger = fn; }}
       />,
     );
-    await screen.findByTitle('Lunes');
+    await loaded();
     expect(screen.queryByText('Con cuánta antelación pueden reservarle')).toBeNull();
     expect(screen.queryByText('Con cuánta antelación pueden reservarte')).toBeNull();
     trigger();

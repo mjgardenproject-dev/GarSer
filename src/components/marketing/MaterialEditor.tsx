@@ -139,7 +139,7 @@ const MaterialEditor: React.FC<Props> = ({
         onClick={onBack}
         className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-gray-700 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Marketing
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Conseguir clientes
       </button>
 
       <header className="mb-4">

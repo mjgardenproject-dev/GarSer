@@ -22,13 +22,11 @@ import type { ManualSaveResult } from '../../../hooks/useManualSave';
 interface ServicesTabProps {
   sortedServices: any[];
   watchedServices: string[];
-  expandedServiceId: string | null;
   handleToggleService: (id: string) => void;
   /** QA-044: servicios activos que nadie del equipo puede hacer (solo cuentas con equipo). */
   uncoveredServiceIds?: string[];
   /** ¿Se puede activar este servicio (su configuración es válida)? Lo decide ProfileSettings. */
   canActivateService: (id: string) => boolean;
-  handleExpand: (id: string) => void;
   handleWrapperSave: (name: string, config: any) => Promise<boolean>;
   configs: {
     palmConfig: any;
@@ -64,8 +62,7 @@ interface ServicesTabProps {
  * completamente" (pasando `undefined`, que cada configurador ya sabe convertir en su
  * propio estado vacío — es el mismo camino que sigue un servicio nunca configurado).
  * Vive aquí — no en ProfileSettings — porque este es el único sitio que abre un configurador
- * concreto; fitosanitarios necesita el mismo envoltorio de normalización que ya usaba
- * `handleModalDiscard` para no dejar el estado en una forma distinta a la que carga al inicio.
+ * concreto; fitosanitarios necesita su envoltorio de normalización para no dejar el estado en una forma distinta a la que carga al inicio.
  */
 const SERVICE_RESET: Record<string, (setConfigs: ServicesTabProps['setConfigs'], saved: any) => void> = {
   'Poda de palmeras': (s, saved) => s.setPalmConfig(saved),
@@ -83,7 +80,6 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
   handleToggleService,
   uncoveredServiceIds: uncoveredServiceIdsProp,
   canActivateService,
-  handleExpand,
   handleWrapperSave,
   configs,
   setConfigs,
@@ -234,15 +230,11 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
                 if (!isSelected && !canActivateService(service.id)) {
                   toast(`Primero pon el precio de ${service.name}.`, { icon: 'ℹ️' });
                   setSlideOverService(service);
-                  handleExpand(service.id);
                   return;
                 }
                 handleToggleService(service.id);
               }}
-              onConfigClick={() => {
-                setSlideOverService(service);
-                handleExpand(service.id);
-              }}
+              onConfigClick={() => setSlideOverService(service)}
             />
           );
         })}

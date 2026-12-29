@@ -3,9 +3,14 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { matrixToRules, planScheduleSave, saveOwnRecurringSchedule, type ScheduleSaveSnapshot } from '../../utils/recurringSchedulePersistence';
-import { Clock, Calendar, AlertTriangle, CheckCircle2, Info, History, ChevronDown } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { notifySetupChanged } from '../../utils/setupEvents';
+import FoldSection from '../common/FoldSection';
+import WeekHours from './WeekHours';
+import { SCHEDULE_TEMPLATES, WEEK_DAYS, emptyWeek, rangesToMatrix, rulesToRanges, weeklyHours, type TimeRange, type WeekRanges } from '../../activation/scheduleModel';
 
 // Tipos
 // `null` = todavía sin elegir. Antes arrancaban en «1 mes» y «24 horas» (y el horario en 9-17) sin que
@@ -16,22 +21,8 @@ interface RecurringSettings {
   last_generated_date?: string;
 }
 
-// Constantes
-const DAYS_OF_WEEK = [
-  { label: 'L', value: 1, full: 'Lunes' },
-  { label: 'M', value: 2, full: 'Martes' },
-  { label: 'X', value: 3, full: 'Miércoles' },
-  { label: 'J', value: 4, full: 'Jueves' },
-  { label: 'V', value: 5, full: 'Viernes' },
-  { label: 'S', value: 6, full: 'Sábado' },
-  { label: 'D', value: 0, full: 'Domingo' },
-];
-
-// Horas de inicio de bloque seleccionables: 7:00 .. 19:00.
-// Cada bloque dura 1 hora, por lo que el bloque "19:00" cubre 19:00–20:00.
-const BLOCK_START_HOURS = Array.from({ length: 13 }, (_, i) => i + 7); // [7, 8, ..., 19]
-// Horas de FIN seleccionables (límite exclusivo): 8:00 .. 20:00.
-const END_HOURS = Array.from({ length: 13 }, (_, i) => i + 8); // [8, 9, ..., 20]
+const WEEKS_LABEL: Record<number, string> = { 2: '2 semanas', 4: '1 mes', 8: '2 meses', 12: '3 meses' };
+const NOTICE_LABEL: Record<number, string> = { 0: 'Sin antelación mínima', 24: '24 horas antes', 48: '48 horas antes', 72: '3 días antes', 168: '1 semana antes' };
 
 interface RecurringScheduleManagerProps {
   onChangePending?: (pending: boolean) => void;
@@ -64,20 +55,11 @@ export default function RecurringScheduleManager({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
   const [dirty, setDirty] = useState(false);
 
-  // Estado del Paso 1: Generador.
-  // Por defecto NO hay nada elegido: ni días, ni franja (antes 9-17 venía puesto y al pulsar un día se
-  // pintaba solo). El calendario solo se rellena cuando la persona ha elegido días Y las dos horas;
-  // al cargar un horario ya guardado, se infiere de él.
-  const [selectedDays, setSelectedDays] = useState<number[]>([]);
-  const [startHour, setStartHour] = useState<number | null>(null);
-  const [endHour, setEndHour] = useState<number | null>(null);
-
-  // Estado del Paso 2: Matriz de horario (Source of Truth)
-  // Mapa: día (0-6) -> Set de horas activas (7-19)
-  const [scheduleMatrix, setScheduleMatrix] = useState<Record<number, Set<number>>>({});
+  // El horario, día a día en tramos («8:00 a 14:00»). Vacío hasta que la persona elige: no se inventa ninguno.
+  const [week, setWeek] = useState<WeekRanges>(emptyWeek);
+  const scheduleMatrix = useMemo(() => rangesToMatrix(week), [week]);
 
   // Estado de Configuración
   const [settings, setSettings] = useState<RecurringSettings>({
@@ -116,38 +98,14 @@ export default function RecurringScheduleManager({
     };
   }, [showConfirmation]);
 
-  // Efecto para aplicar cambios del Paso 1 al Paso 2 (Generador -> Matriz)
-  const applyGeneratorToMatrix = (days: number[], start: number | null, end: number | null) => {
-    // Sin franja elegida (las dos horas), marcar días no pinta nada: no se inventa un horario.
-    if (start === null || end === null) return;
-    const newMatrix: Record<number, Set<number>> = {};
-    
-    // Inicializar todos los días vacíos
-    DAYS_OF_WEEK.forEach(d => newMatrix[d.value] = new Set());
-
-    // Rellenar días seleccionados con el rango
-    days.forEach(day => {
-      const hours = new Set<number>();
-      for (let h = start; h < end; h++) {
-        hours.add(h);
-      }
-      newMatrix[day] = hours;
-    });
-
-    setScheduleMatrix(newMatrix);
+  const changeWeek = (next: WeekRanges) => {
+    setWeek(next);
     markDirty();
   };
-
-  const handleGeneratorChange = (
-    newDays: number[], 
-    newStart: number | null, 
-    newEnd: number | null
-  ) => {
-    setSelectedDays(newDays);
-    setStartHour(newStart);
-    setEndHour(newEnd);
-    applyGeneratorToMatrix(newDays, newStart, newEnd);
-  };
+  const changeDay = (day: number, ranges: TimeRange[]) => changeWeek({ ...week, [day]: ranges });
+  const copyToWorkingDays = (from: number) => changeWeek(Object.fromEntries(
+    WEEK_DAYS.map(({ value }) => [value, (week[value]?.length ? week[from] : []).map((r) => ({ ...r }))]),
+  ));
 
   const fetchData = async () => {
     try {
@@ -183,40 +141,15 @@ export default function RecurringScheduleManager({
         settData = ownSettings;
       }
 
-      // 3. Reconstruir la matriz desde los datos
-      const matrix: Record<number, Set<number>> = {};
-      DAYS_OF_WEEK.forEach(d => matrix[d.value] = new Set());
-
-      if (schedData) {
-        schedData.forEach((row: any) => {
-          const start = parseInt(row.start_time.substring(0, 2));
-          const end = parseInt(row.end_time.substring(0, 2));
-          const day = row.day_of_week;
-
-          if (!matrix[day]) matrix[day] = new Set();
-
-          for (let h = start; h < end; h++) {
-            matrix[day].add(h);
-          }
-        });
-      }
-      setScheduleMatrix(matrix);
+      // 3. De las reglas guardadas a tramos por día
+      const loaded = rulesToRanges(schedData || []);
+      const matrix = rangesToMatrix(loaded);
+      setWeek(loaded);
       savedRef.current = !member && settData?.weeks_to_maintain
         ? { matrix: Object.fromEntries(Object.entries(matrix).map(([d, set]) => [d, new Set(set)])), weeks: settData.weeks_to_maintain }
         : undefined;
 
-      // 4. Sincronizar los controles del generador con los datos cargados
-      const activeDays = DAYS_OF_WEEK.map(d => d.value).filter(day => (matrix[day]?.size ?? 0) > 0);
-      if (activeDays.length > 0) {
-        const allHours = activeDays.flatMap(day => Array.from(matrix[day] || []));
-        const inferredStart = Math.min(...allHours);
-        const inferredEnd = Math.max(...allHours) + 1; // end is exclusive in the generator
-        setSelectedDays(activeDays);
-        setStartHour(inferredStart);
-        setEndHour(inferredEnd);
-      }
-
-      // 5. Establecer configuración
+      // 4. Establecer configuración
       if (settData) {
         // `??`, no `||`: «Sin restricción» se guarda como 0 y, con `|| 24`, al volver a entrar salía «24 horas».
         setSettings({
@@ -234,23 +167,7 @@ export default function RecurringScheduleManager({
     }
   };
 
-  const toggleMatrixCell = (day: number, hour: number) => {
-    const newMatrix = { ...scheduleMatrix };
-    if (!newMatrix[day]) newMatrix[day] = new Set();
-
-    const newDaySet = new Set(newMatrix[day]);
-    if (newDaySet.has(hour)) {
-      newDaySet.delete(hour);
-    } else {
-      newDaySet.add(hour);
-    }
-    
-    newMatrix[day] = newDaySet;
-    setScheduleMatrix(newMatrix);
-    markDirty();
-  };
-
-  // Lo que falta por elegir en «Reglas de disponibilidad» para poder guardar. La antelación no aplica a
+  // Lo que falta por elegir en «Más ajustes» para poder guardar. La antelación no aplica a
   // un empleado (la decide su empresa, `hideMinNotice`).
   const missingRules = useMemo(() => {
     const missing: string[] = [];
@@ -350,7 +267,7 @@ export default function RecurringScheduleManager({
   }
 
   // Qué le queda por configurar (aviso fijo arriba, se va vaciando según elige).
-  const hasAnyHours = Object.values(scheduleMatrix).some((set) => set && set.size > 0);
+  const hasAnyHours = weeklyHours(week) > 0;
   const pendingConfig: string[] = [];
   // «trabajas» (el propio profesional) o «trabaja» (el dueño preparando el horario de un empleado).
   const works = member ? 'trabaja' : 'trabajas';
@@ -370,288 +287,62 @@ export default function RecurringScheduleManager({
           <ul className="mt-2 list-disc space-y-0.5 pl-9">
             {pendingConfig.map((item) => <li key={item}>{item}</li>)}
           </ul>
-          {missingRules.length > 0 && (
-            <button
-              type="button"
-              onClick={() => document.getElementById('reglas-horario')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}
-              className="mt-2 inline-flex min-h-11 items-center font-semibold text-amber-900 underline underline-offset-2"
-            >
-              Ir a las reglas de disponibilidad
-            </button>
-          )}
         </div>
       )}
 
-      {/* PANEL DE AYUDA: cómo funciona el horario — plegado por defecto (fallo 13,
-          auditoría UX 2026-09-14: ocupaba mucho espacio al entrar en la pantalla). */}
-      <div className="rounded-xl border border-green-200 bg-green-50">
-        <button
-          type="button"
-          onClick={() => setShowHelp((prev) => !prev)}
-          aria-expanded={showHelp}
-          className="flex w-full items-center gap-3 p-4 text-left"
-        >
-          <div className="shrink-0 w-9 h-9 rounded-full bg-green-100 flex items-center justify-center">
-            <Info className="w-5 h-5 text-green-700" />
-          </div>
-          <h3 className="flex-1 text-sm font-bold text-green-900">{member ? 'Cómo funciona su horario' : 'Cómo funciona tu horario'}</h3>
-          <ChevronDown className={`w-5 h-5 shrink-0 text-green-700 transition-transform ${showHelp ? 'rotate-180' : ''}`} />
-        </button>
-        {showHelp && (
-          <div className="px-4 pb-4 pl-[4.25rem]">
-            <ol className="space-y-1.5 text-sm text-green-900/90 list-decimal list-inside marker:font-semibold">
-              <li><span className="font-semibold">Elige días y franja base</span> arriba para rellenar el calendario de golpe.</li>
-              <li><span className="font-semibold">Ajusta horas sueltas</span> tocando las casillas: lo que quede en verde es {member ? 'su' : 'tu'} horario real.</li>
-              <li><span className="font-semibold">Define las reglas</span> de antelación y guarda. El horario se renueva solo cada día.</li>
-            </ol>
-            <div className="mt-3 space-y-1 text-xs text-green-800/80">
-              <p>• Este <span className="font-semibold">horario fijo</span> es tu plantilla semanal y se aplica automáticamente a las próximas semanas.</p>
-              <p>• Para excepciones de una semana concreta (un día libre, una hora extra puntual) usa la pestaña <span className="font-semibold">«Ajustes puntuales»</span>: modifican tu base sin cambiar la plantilla.</p>
-              <p>• Cada casilla es un bloque de <span className="font-semibold">1 hora</span>. Puedes ofrecer desde las <span className="font-semibold">7:00</span> hasta las <span className="font-semibold">20:00</span>.</p>
-              <p>• {member ? `Solo se le asignarán trabajos a ${member.name} en las horas que dejes en verde.` : 'Tus clientes solo verán y podrán reservar exactamente las horas que dejes en verde.'}</p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* SECCIÓN 1: CREA TU HORARIO FIJO */}
-      <section className="mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-          <Clock className="w-5 h-5 text-green-600" />
-          {member ? 'Crea su horario fijo' : 'Crea tu horario fijo'}
-        </h2>
-        <p className="text-sm text-gray-600 mb-4">
-          {member ? 'Marca sus días habituales' : 'Marca tus días habituales'} y la franja base (de 7:00 a 20:00). Se rellenará el calendario de abajo, que podrás afinar a mano.
+      <section>
+        <h2 className="text-xl font-bold text-gray-900">{member ? 'Su horario de siempre' : 'Tu horario de siempre'}</h2>
+        <p className="mt-1 text-base text-gray-700">
+          {member ? `A ${member.name} solo se le asignan trabajos en estas horas.` : 'Los clientes solo pueden reservarte en estas horas.'} Se repite cada semana.
         </p>
-        
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Selector de Días */}
-          <div className="space-y-3">
-            <label className="text-sm font-medium text-gray-700 block">
-              Días de trabajo
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {DAYS_OF_WEEK.map((day) => {
-                const isSelected = selectedDays.includes(day.value);
-                return (
-                  <button
-                    key={day.value}
-                    onClick={() => {
-                      const newDays = isSelected 
-                        ? selectedDays.filter(d => d !== day.value)
-                        : [...selectedDays, day.value];
-                      handleGeneratorChange(newDays, startHour, endHour);
-                    }}
-                    className={`
-                      w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all
-                      ${isSelected 
-                        ? 'bg-emerald-700 text-white shadow-md shadow-green-200 scale-105' 
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}
-                    `}
-                    title={day.full}
-                  >
-                    {day.label}
-                  </button>
-                );
-              })}
-            </div>
+        {hasAnyHours ? (
+          <div className="mt-4">
+            <WeekHours week={week} onDayChange={changeDay} onCopyToWorkingDays={copyToWorkingDays} third={Boolean(member)} />
           </div>
-
-          {/* Selector de Horas */}
-          <div className="space-y-3">
-            <label className="text-sm font-medium text-gray-700 block">
-              Horario base
-            </label>
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
-                <span className="text-xs text-gray-500 mb-1 block">Desde</span>
-                <select
-                  value={startHour ?? ''}
-                  onChange={(e) => {
-                    const val = parseInt(e.target.value);
-                    handleGeneratorChange(selectedDays, val, endHour === null ? null : Math.max(val + 1, endHour));
-                  }}
-                  className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-3 text-base sm:text-sm focus:ring-green-500 focus:border-green-500"
-                >
-                  <option value="" disabled>Elige hora</option>
-                  {BLOCK_START_HOURS.map(h => (
-                    <option key={h} value={h} disabled={endHour !== null && h >= endHour}>{h.toString().padStart(2, '0')}:00</option>
-                  ))}
-                </select>
-              </div>
-              <span className="text-gray-400 mt-5">-</span>
-              <div className="flex-1">
-                <span className="text-xs text-gray-500 mb-1 block">Hasta</span>
-                <select
-                  value={endHour ?? ''}
-                  onChange={(e) => {
-                    const val = parseInt(e.target.value);
-                    handleGeneratorChange(selectedDays, startHour === null ? null : Math.min(startHour, val - 1), val);
-                  }}
-                  className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-3 text-base sm:text-sm focus:ring-green-500 focus:border-green-500"
-                >
-                  <option value="" disabled>Elige hora</option>
-                  {END_HOURS.map(h => (
-                    <option key={h} value={h} disabled={startHour !== null && h <= startHour}>{h.toString().padStart(2, '0')}:00</option>
-                  ))}
-                </select>
-              </div>
-            </div>
+        ) : (
+          <div className="mt-4 space-y-2">
+            <p className="text-base font-semibold text-gray-900">Empieza con uno de estos. Luego puedes cambiar cada día:</p>
+            {SCHEDULE_TEMPLATES.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                onClick={() => changeWeek(template.week())}
+                className="flex min-h-14 w-full items-center rounded-xl border-2 border-gray-200 bg-white px-4 py-2.5 text-left text-base font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 [touch-action:manipulation]"
+              >
+                {template.label}
+              </button>
+            ))}
           </div>
-        </div>
-
-        {/* Qué falta para que el calendario se rellene solo (no se rellena hasta tener días Y franja). */}
-        {(selectedDays.length === 0 || startHour === null || endHour === null) && (
-          <p role="status" className="mt-4 rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600">
-            {selectedDays.length === 0 && startHour === null && endHour === null
-              ? `Marca los días en que ${member ? 'trabaja' : 'trabajas'} y elige de qué hora a qué hora: el calendario de abajo se rellena solo. También puedes tocar las casillas a mano.`
-              : selectedDays.length === 0
-                ? `Marca los días en que ${member ? 'trabaja' : 'trabajas'} para rellenar el calendario.`
-                : `Elige también de qué hora a qué hora ${member ? 'trabaja' : 'trabajas'} para rellenar el calendario.`}
-          </p>
         )}
       </section>
 
-      {/* SECCIÓN 2: PERFECCIONA TU HORARIO (CALENDARIO) */}
-      <section className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-green-600" />
-            {member ? 'Perfecciona su horario' : 'Perfecciona tu horario'}
-          </h2>
-          <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-            Toca las casillas para añadir/quitar horas
-          </span>
-        </div>
-        
-        <p className="text-sm text-gray-600 mb-6">
-          Añade pausas o ajusta horas sueltas. Lo que veas aquí será {member ? 'su' : 'tu'} horario fijo real.
-        </p>
-
-        {/* Grid Calendario Semanal Fijo (Estilo unificado con AvailabilityManager) */}
-        <div className="bg-transparent shadow-none border-0 p-0 sm:bg-white sm:rounded-xl sm:shadow-sm sm:border sm:border-gray-200 sm:p-6 overflow-hidden space-y-4 w-full">
-            {/* Desktop/Tablet: vista semanal en rejilla */}
-            <div className="hidden md:block md:overflow-x-auto">
-              {/* Header de días */}
-              <div className="grid md:grid-cols-7 gap-2 mb-4 md:min-w-[720px]">
-                {DAYS_OF_WEEK.map((day) => (
-                  <div key={day.value} className="text-center py-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs sm:text-sm font-medium text-gray-900">
-                      {day.full}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Bloques por hora x día */}
-              {BLOCK_START_HOURS.map((hour) => (
-                <div key={hour} className="grid md:grid-cols-7 gap-2 md:min-w-[720px]">
-                  {DAYS_OF_WEEK.map((day) => {
-                    const isActive = scheduleMatrix[day.value]?.has(hour);
-                    
-                    return (
-                      <button
-                        key={`${day.value}-${hour}`}
-                        onClick={() => toggleMatrixCell(day.value, hour)}
-                        aria-label={`${day.full}, ${hour.toString().padStart(2, '0')}:00, ${isActive ? 'en el horario' : 'fuera del horario'}`}
-                        aria-pressed={!!isActive}
-                        className={`
-                          py-3 sm:py-4 px-2 sm:px-3 rounded-lg border-2 transition-all duration-200 
-                          flex items-center justify-center font-medium text-xs sm:text-sm
-                          ${isActive 
-                            ? 'bg-green-100 border-green-400 text-green-800 hover:bg-green-200 shadow-sm' 
-                            : 'bg-gray-50 border-gray-300 text-gray-500 hover:bg-gray-100'
-                          }
-                        `}
-                      >
-                        <span className="text-[11px] sm:text-xs">
-                          {hour.toString().padStart(2, '0')}:00
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-
-            {/* Móvil: vista de calendario semanal compacta */}
-            <div className="md:hidden">
-              <div className="grid grid-cols-7 gap-1">
-                {/* Header de días */}
-                {DAYS_OF_WEEK.map((day) => (
-                    <div key={`header-${day.value}`} className="text-center py-2 bg-gray-50 rounded-md">
-                      <p className="text-sm font-bold text-gray-900 uppercase leading-tight">
-                        {day.label}
-                      </p>
-                    </div>
-                ))}
-
-                {/* Grid de horas (filas) */}
-                {BLOCK_START_HOURS.map((hour) => (
-                  <React.Fragment key={`row-${hour}`}>
-                    {DAYS_OF_WEEK.map((day) => {
-                      const isActive = scheduleMatrix[day.value]?.has(hour);
-
-                      return (
-                        <button
-                          key={`mob-${day.value}-${hour}`}
-                          onClick={() => toggleMatrixCell(day.value, hour)}
-                          className={`
-                            h-9 rounded-md border-2 transition-all duration-200
-                            flex items-center justify-center font-bold text-[10px]
-                            ${isActive
-                              ? 'bg-green-100 border-green-400 text-green-900 hover:bg-green-200'
-                              : 'bg-gray-50 border-gray-300 text-gray-900 hover:bg-gray-100'
-                            }
-                          `}
-                        >
-                          {hour.toString().padStart(2, '0')}h
-                        </button>
-                      );
-                    })}
-                  </React.Fragment>
-                ))}
-              </div>
-            </div>
-        </div>
-
-        {/* Leyenda */}
-        <div className="flex items-center gap-4 text-xs text-gray-600 mt-2">
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded bg-green-100 border-2 border-green-400" />
-            <span>Activo</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded bg-gray-50 border-2 border-gray-300" />
-            <span>Inactivo</span>
-          </div>
-        </div>
-      </section>
-
-      {/* SECCIÓN 3: CONFIGURACIÓN ADELANTO/ANTELACIÓN */}
-      <section className="mb-8" id="reglas-horario">
-        <h2 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
-          <Info className="w-5 h-5 text-green-600" />
-          Reglas de disponibilidad
-        </h2>
-
+      <div id="reglas-horario">
+      <FoldSection
+        title="Más ajustes"
+        summary={[
+          settings.weeks_to_maintain !== null && `${WEEKS_LABEL[settings.weeks_to_maintain] ?? `${settings.weeks_to_maintain} semanas`} de agenda`,
+          !hideMinNotice && settings.min_notice_hours !== null && (NOTICE_LABEL[settings.min_notice_hours] ?? `${settings.min_notice_hours} horas antes`),
+        ].filter(Boolean).join(' · ')}
+        alert={missingRules.length > 0 ? `Falta elegir ${missingRules.join(' y ')}.` : null}
+      >
         <div className="grid gap-8 md:grid-cols-2">
           {/* Horizonte de generación (Weeks to maintain) */}
           <div className="space-y-3">
-            <label className="block text-sm font-medium text-gray-900">
-              ¿Cuántas semanas de agenda quieres generar?
+            <label htmlFor="semanas-agenda" className="block text-base font-semibold text-gray-900">
+              ¿Cuántas semanas de agenda quieres abrir?
             </label>
-            <p className="text-xs text-gray-500">
-              Al guardar, se creará disponibilidad automática para este período. Los clientes solo podrán reservar dentro de este rango.
+            <p className="text-sm text-gray-600">
+              Los clientes solo podrán reservar dentro de este plazo.
             </p>
             <select
+              id="semanas-agenda"
               value={settings.weeks_to_maintain ?? ''}
               aria-invalid={showRuleErrors && settings.weeks_to_maintain === null ? true : undefined}
               onChange={(e) => {
                 setSettings({ ...settings, weeks_to_maintain: parseInt(e.target.value) });
                 markDirty();
               }}
-              className={`w-full bg-white border rounded-xl px-4 py-3 text-base sm:text-sm focus:ring-green-500 focus:border-green-500 shadow-sm ${
+              className={`w-full bg-white border rounded-xl px-4 py-3 text-base focus:ring-green-500 focus:border-green-500 shadow-sm ${
                 showRuleErrors && settings.weeks_to_maintain === null ? 'border-red-400 ring-1 ring-red-200' : 'border-gray-300'
               }`}
             >
@@ -665,25 +356,26 @@ export default function RecurringScheduleManager({
 
           {/* Antelación mínima (Min notice hours) */}
           {!hideMinNotice && <div className="space-y-3">
-            <label className="block text-sm font-medium text-gray-900">
+            <label htmlFor="antelacion-minima" className="block text-base font-semibold text-gray-900">
               Antelación mínima para recibir reservas
             </label>
-            <p className="text-xs text-gray-500">
-              Los clientes no podrán reservar una franja que esté dentro de este plazo. Las franjas ya pasadas se ocultan automáticamente.
+            <p className="text-sm text-gray-600">
+              Cuánto tiempo necesitas, como mínimo, entre la reserva y el trabajo.
             </p>
             <select
+              id="antelacion-minima"
               value={settings.min_notice_hours ?? ''}
               aria-invalid={showRuleErrors && settings.min_notice_hours === null ? true : undefined}
               onChange={(e) => {
                 setSettings({ ...settings, min_notice_hours: parseInt(e.target.value) });
                 markDirty();
               }}
-              className={`w-full bg-white border rounded-xl px-4 py-3 text-base sm:text-sm focus:ring-green-500 focus:border-green-500 shadow-sm ${
+              className={`w-full bg-white border rounded-xl px-4 py-3 text-base focus:ring-green-500 focus:border-green-500 shadow-sm ${
                 showRuleErrors && settings.min_notice_hours === null ? 'border-red-400 ring-1 ring-red-200' : 'border-gray-300'
               }`}
             >
               <option value="" disabled>Elige una opción</option>
-              <option value={0}>Sin restricción (inmediato)</option>
+              <option value={0}>Sin antelación mínima</option>
               <option value={24}>24 horas antes</option>
               <option value={48}>48 horas antes</option>
               <option value={72}>3 días antes</option>
@@ -692,20 +384,17 @@ export default function RecurringScheduleManager({
           </div>}
         </div>
 
-        {/* Último guardado */}
         {settings.last_generated_date && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-gray-500">
-            <History className="w-3.5 h-3.5 shrink-0" />
-            <span>Última generación hasta: <span className="font-medium text-gray-700">{settings.last_generated_date}</span></span>
-          </div>
+          <p className="mt-4 text-sm text-gray-600">Ahora pueden reservarte hasta el {format(parseISO(settings.last_generated_date), "d 'de' MMMM", { locale: es })}.</p>
         )}
-      </section>
+      </FoldSection>
+      </div>
 
       {/* El guardado se dispara ahora desde el header compartido (Fase 5, fallo 14):
           este componente solo expone `registerExplicitSaveTrigger` para abrir el
           modal de confirmación de abajo. */}
 
-      {/* Modal de Confirmación */}
+      {/* Confirmación */}
       {showConfirmation && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 animate-in fade-in zoom-in duration-200 max-h-[85dvh] overflow-y-auto">
@@ -715,7 +404,7 @@ export default function RecurringScheduleManager({
               </div>
               
               <h3 className="text-xl font-bold text-gray-900 mb-4 text-center">
-                {keepsAgenda ? '¿Guardar los cambios?' : '¿Confirmar nuevo horario fijo?'}
+                {keepsAgenda ? '¿Guardar los cambios?' : '¿Cambiar tu horario de siempre?'}
               </h3>
 
               {keepsAgenda ? (
@@ -748,7 +437,7 @@ export default function RecurringScheduleManager({
                   </li>
                   <li className="flex items-start gap-3">
                     <AlertTriangle className="w-5 h-5 text-yellow-600 shrink-0 mt-0.5" />
-                    <span>Los ajustes manuales o excepciones que hayas hecho en el calendario semanal <strong>se perderán</strong> y deberás rehacerlos si es necesario.</span>
+                    <span>Los ajustes manuales o excepciones que hayas hecho en semanas concretas <strong>se perderán</strong> y deberás rehacerlos si es necesario.</span>
                   </li>
                 </ul>
               </div>

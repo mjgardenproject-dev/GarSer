@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useBackGuard } from '../../hooks/useBackGuard';
 
 interface SlideOverProps {
   isOpen: boolean;
@@ -11,6 +12,9 @@ interface SlideOverProps {
 }
 
 const SlideOver: React.FC<SlideOverProps> = ({ isOpen, onClose, title, headerActions, children }) => {
+  // El «atrás» del móvil cierra el panel (y pregunta si hay cambios), en vez de salir de la pantalla.
+  useBackGuard(isOpen, onClose);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Briefcase, RotateCcw, Save } from 'lucide-react';
+import { RotateCcw, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ServiceItem from '../ServiceItem';
 import SlideOver from '../../common/SlideOver';
@@ -16,18 +16,17 @@ import { isQuoteMode, type QuoteConfig } from '../../../shared/quoteModeCore';
 import { useConfirmDialog } from '../../common/ConfirmDialog';
 import ResetOptionsModal from '../../common/ResetOptionsModal';
 import { ensurePhytosanitaryPersistedConfig } from '../../../utils/phytosanitaryConfig';
+import { servicePriceSummary } from '../../../utils/servicePriceSummary';
 import type { ManualSaveResult } from '../../../hooks/useManualSave';
 
 interface ServicesTabProps {
   sortedServices: any[];
   watchedServices: string[];
-  expandedServiceId: string | null;
   handleToggleService: (id: string) => void;
   /** QA-044: servicios activos que nadie del equipo puede hacer (solo cuentas con equipo). */
   uncoveredServiceIds?: string[];
   /** ¿Se puede activar este servicio (su configuración es válida)? Lo decide ProfileSettings. */
   canActivateService: (id: string) => boolean;
-  handleExpand: (id: string) => void;
   handleWrapperSave: (name: string, config: any) => Promise<boolean>;
   configs: {
     palmConfig: any;
@@ -63,8 +62,7 @@ interface ServicesTabProps {
  * completamente" (pasando `undefined`, que cada configurador ya sabe convertir en su
  * propio estado vacío — es el mismo camino que sigue un servicio nunca configurado).
  * Vive aquí — no en ProfileSettings — porque este es el único sitio que abre un configurador
- * concreto; fitosanitarios necesita el mismo envoltorio de normalización que ya usaba
- * `handleModalDiscard` para no dejar el estado en una forma distinta a la que carga al inicio.
+ * concreto; fitosanitarios necesita su envoltorio de normalización para no dejar el estado en una forma distinta a la que carga al inicio.
  */
 const SERVICE_RESET: Record<string, (setConfigs: ServicesTabProps['setConfigs'], saved: any) => void> = {
   'Poda de palmeras': (s, saved) => s.setPalmConfig(saved),
@@ -82,7 +80,6 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
   handleToggleService,
   uncoveredServiceIds: uncoveredServiceIdsProp,
   canActivateService,
-  handleExpand,
   handleWrapperSave,
   configs,
   setConfigs,
@@ -211,12 +208,9 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-bold text-gray-900 flex items-center">
-        <Briefcase className="w-5 h-5 mr-2 text-green-600" />
-        Servicios que ofreces
-      </h3>
+      <p className="text-base text-gray-700">Toca un servicio para poner o cambiar su precio. Los clientes solo ven los activados.</p>
 
-      <div className="grid grid-cols-1 gap-4">
+      <ul className="divide-y divide-gray-200 border-t border-gray-200">
         {sortedServices.map(service => {
           const isSelected = watchedServices.includes(service.id);
 
@@ -227,32 +221,29 @@ const ServicesTab: React.FC<ServicesTabProps> = ({
               isActive={isSelected}
               hasError={false}
               canActivate={canActivateService(service.id)}
+              price={servicePriceSummary(service, savedConfigs[service.name], savedQuoteConfigs?.[service.id])}
               noTeamMember={uncoveredServiceIds.has(service.id)}
               licenseMissing={!isTeam && isQuoteMode(service) && Boolean(service.quote_options?.requires_license) && licenseStatus !== 'approved'}
               onToggle={() => {
                 // Sin precio todavía no se puede activar: en vez de un error, se explica y se abre su
                 // configuración (el botón «Activar» claro no es un botón muerto).
                 if (!isSelected && !canActivateService(service.id)) {
-                  toast(`Primero configura el precio de ${service.name}.`, { icon: 'ℹ️' });
+                  toast(`Primero pon el precio de ${service.name}.`, { icon: 'ℹ️' });
                   setSlideOverService(service);
-                  handleExpand(service.id);
                   return;
                 }
                 handleToggleService(service.id);
               }}
-              onConfigClick={() => {
-                setSlideOverService(service);
-                handleExpand(service.id);
-              }}
+              onConfigClick={() => setSlideOverService(service)}
             />
           );
         })}
-      </div>
+      </ul>
 
       <SlideOver
         isOpen={!!slideOverService}
         onClose={requestCloseSlideOver}
-        title={`Configurar ${slideOverService?.name || ''}`}
+        title={slideOverService?.name || ''}
         headerActions={
           <>
             <button

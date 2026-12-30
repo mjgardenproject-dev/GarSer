@@ -22,7 +22,7 @@ import {
 function MyAccount() {
   const { user, signOut, signOutEverywhere } = useAuth();
   const { role: accountRole } = useAccount();
-  const { isTeam } = useProviderMode();
+  const { isTeam, isApprovedProfessional } = useProviderMode();
   const navigate = useNavigate();
   const [myProfile, setMyProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -166,7 +166,9 @@ function MyAccount() {
 
   return (
     <div>
-      <AppHeader title="Mi Cuenta" onBack={() => navigate('/dashboard')} backLabel="Salir" />
+      {isApprovedProfessional
+        ? <AppHeader title="Cuenta y avisos" onBack={() => navigate('/mi-negocio')} />
+        : <AppHeader title="Mi Cuenta" onBack={() => navigate('/dashboard')} backLabel="Salir" />}
 
       <div className="max-w-full sm:max-w-3xl md:max-w-4xl mx-auto px-4 py-4 sm:p-6">
       <div className="grid grid-cols-1 gap-4 sm:gap-6">
@@ -223,6 +225,18 @@ function MyAccount() {
               Enviar
             </button>
           </div>
+          {/* El profesional no tiene «Salir» en la cabecera del móvil: está aquí. */}
+          {isApprovedProfessional && (
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+              <div className="text-sm text-gray-700">Cerrar sesión en este dispositivo</div>
+              <button
+                onClick={() => { void signOut().then(() => navigate('/auth')); }}
+                className="min-h-11 shrink-0 rounded-lg bg-gray-100 px-3 text-sm font-medium hover:bg-gray-200"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          )}
           {/* R-06: cerrar sesión es solo en este dispositivo; esto cierra todos (móvil perdido, etc.). */}
           <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
             <div className="text-sm text-gray-700">Cerrar sesión en todos tus dispositivos</div>

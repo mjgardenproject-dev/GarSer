@@ -2294,6 +2294,14 @@ Antes: saldo cargado en Google AI Studio y función `ai-pricing-estimator` despl
 
 ---
 
+## Sección 60 — Panel de equipo: lo diario antes que la configuración (2026-12-22)
+
+- [ ] 60.1 En el móvil, con una cuenta con equipo y algo por completar, abrir «Agenda»: primero las solicitudes por responder, después el calendario y, debajo, «Configurar a…» y «Completa tu cuenta profesional».
+- [ ] 60.2 En «Marketing», si sale el botón para completar la cuenta, al pulsarlo se vuelve a «Agenda» y la pantalla baja sola hasta la guía.
+- [ ] 60.3 En «Equipo», el aviso «Configurar a…» sigue saliendo arriba.
+
+---
+
 ## Sección 61 — Corregir precio y horas al llegar (2026-12-26)
 
 Orden de despliegue: **1)** migración `20261226100000_price_change_on_site.sql`; **2)** funciones `booking-payment` y `send-email-notification`; **3)** fusionar la web. La web y el correo leen una columna nueva: si salen antes que la migración, el cliente deja de ver sus reservas.
@@ -2309,6 +2317,73 @@ Hace falta una reserva confirmada que empiece en menos de 30 minutos.
 - [ ] 61.7 Con una cuenta de empresa, la dueña puede proponer el cambio desde «Reservas».
 
 ---
+
+## Sección 62 — Pantallas «Solicitud» y «Trabajo» (menú único, fase 1 · 2026-12-27)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 62.1 Autónomo: con una solicitud por contestar, la lista enseña servicio, fecha, cliente, importe y «Contesta … antes de las …». «Ver y contestar» abre su pantalla con las fotos y las medidas.
+- [ ] 62.2 «Rechazar» pregunta antes («No, dejarla» no hace nada).
+- [ ] 62.3 «Proponer otro precio o duración»: enviar una propuesta. Desaparece «Aceptar» y se avisa de que se espera al cliente. El cliente la recibe.
+- [ ] 62.4 «Aceptar» lleva a la pantalla del trabajo. «Cómo llegar» abre el mapa, «Llamar» marca y «Chat» abre la conversación.
+- [ ] 62.5 El día del trabajo, después de la hora: sale «El trabajo no es como se reservó» y abajo «He terminado», que pide confirmación.
+- [ ] 62.6 «Cancelar reserva» (con una reserva de prueba): avisa de la devolución y de la valoración de 1 estrella. Al confirmar queda «Cancelada» y en Stripe aparece devuelto el importe exacto de los gastos de gestión.
+- [ ] 62.7 Equipo: en la agenda, tocar un trabajo y «Ver el trabajo». «Repartir horas o cambiar la fecha» abre la hoja de siempre y guarda.
+- [ ] 62.8 «Mis reservas»: los trabajos por hacer salen primero; «Ver los terminados» enseña el resto.
+
+## Sección 63 — Menú único: Hoy, Agenda, Chat y Mi negocio (fase 2 · 2026-12-27)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 63.1 Autónomo: abajo hay cuatro pestañas (Hoy, Agenda, Chat, Mi negocio) y arriba ya no hay menú desplegable ni «Salir».
+- [ ] 63.2 «Hoy» con una solicitud por contestar: sale la primera, y la pestaña lleva el número. Al contestarla, el número baja.
+- [ ] 63.3 «Hoy» sin nada: «Todo al día», el próximo trabajo si lo hay y «Conseguir clientes».
+- [ ] 63.4 «Mi negocio»: abrir cada fila y volver con la flecha. Cambiar un precio y comprobar que se guarda; si se sale sin guardar, avisa.
+- [ ] 63.5 «Agenda → Mi horario»: cambiar un día y guardar.
+- [ ] 63.6 «Mi negocio → Cuenta y avisos → Cerrar sesión» cierra la sesión.
+- [ ] 63.7 Con la sesión cerrada, tocar «Ver la solicitud» en un correo antiguo: pide entrar y después abre «Solicitudes».
+- [ ] 63.8 Con la sesión abierta, tocar los botones de los correos antiguos (solicitud, servicios, carnet, equipo): cada uno abre su pantalla nueva.
+- [ ] 63.9 Equipo: «Hoy», «Agenda» con las horas por persona y «Mi negocio → Reparto de trabajos». Invitar a alguien y cambiar un servicio de una persona en «Equipo».
+- [ ] 63.10 El cliente y el empleado tienen el menú de siempre.
+- [ ] 63.11 En el ordenador, las mismas cuatro entradas están arriba.
+
+## Sección 64 — Agenda (menú único, fase 3 · 2026-12-27)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 64.1 Autónomo: arriba sale la semana, con un punto en los días con trabajo. Tocar un día enseña, por orden de hora, sus trabajos, las solicitudes por contestar y los huecos libres.
+- [ ] 64.2 «Bloquear» un hueco. Desde otra cuenta, como cliente, intentar reservar ese día: esas horas ya no salen.
+- [ ] 64.3 «Deshacer»: las horas vuelven a salirle al cliente.
+- [ ] 64.4 En un día con una reserva, bloquear los huecos de alrededor: la reserva sigue igual y el cliente no recibe nada.
+- [ ] 64.5 «Todas»: presupuestos, planes de mantenimiento, trabajos por hacer y «Ver los terminados».
+- [ ] 64.6 Abrir un trabajo de otra semana y volver: sigue en el mismo día.
+- [ ] 64.7 «Mi horario» abre la pantalla de siempre y guarda.
+- [ ] 64.8 Equipo: «Por día» y «Por semana» con las horas de cada persona; al elegir a una persona se ve solo lo suyo, también en «Todas». Tocar un trabajo abre la hoja para repartirlo.
+- [ ] 64.9 Equipo: el titular puede bloquear sus huecos; el horario de los demás se cambia en «Horarios».
+
+## Sección 65 — Servicios, precios y reparto (menú único, fase 4 · 2026-12-29)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es, en «Mi negocio»:
+
+- [ ] 65.1 «Servicios y precios»: los 7 servicios en una lista, cada uno con su precio («Desde…» si tiene varios) y su botón «Activado» o «Activar».
+- [ ] 65.2 Tocar un servicio abre solo ese. Se ve primero cómo cobras y el precio; después la velocidad y el mínimo. Los recargos están plegados y dicen cuántos hay activos. **Comparar los números con los que tenías antes.**
+- [ ] 65.3 Cambiar un precio y guardar: la lista enseña el nuevo. Como cliente, desde otra cuenta, el presupuesto sale con ese precio. Volver a dejarlo como estaba.
+- [ ] 65.4 Vaciar un recargo y tocar «Guardar cambios»: no guarda y dice «Falta 1 casilla. Pon 0 en lo que no cobres». Con 0, guarda.
+- [ ] 65.5 Cerrar con cambios sin guardar: pregunta si quieres guardarlos.
+- [ ] 65.6 Equipo, «Reparto de trabajos»: se ve quién va a cada trabajo; en «Más ajustes», personas a la vez, trabajos partidos y antelación. Cambiar uno, salir y volver: sigue cambiado.
+
+## Sección 66 — Horario por días, «Conseguir clientes» y «atrás» (menú único, fase 5 · 2026-12-29)
+
+Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
+
+- [ ] 66.1 «Agenda» → «Mi horario»: un día por línea, con las mismas horas que tenías.
+- [ ] 66.2 Tocar un día, «Añadir un descanso» y guardar. Desde otra cuenta, como cliente: esas horas ya no salen. **Ojo:** al cambiar las horas se pierden los días bloqueados a mano (lo avisa antes de guardar, como siempre).
+- [ ] 66.3 «Más ajustes»: cambiar solo la antelación. El aviso dice que tu agenda no se toca, y los días bloqueados siguen.
+- [ ] 66.4 «Cambiar solo una semana»: quitar unas horas y guardar. El horario de siempre no cambia.
+- [ ] 66.5 «Atrás» del móvil (gesto o botón) con un servicio abierto: vuelve a la lista de servicios. Con un precio cambiado, pregunta antes.
+- [ ] 66.6 «Atrás» del móvil en «Mi horario» con cambios: pregunta antes. «No guardar» sale a la pantalla de la que venías.
+- [ ] 66.7 «Conseguir clientes»: compartir el enlace, descargar el QR, abrir un mensaje de WhatsApp y un material para imprimir.
+- [ ] 66.8 Equipo: «Horario» de un empleado se ve igual, por días, y guarda. El empleado lo ve, pero no lo puede cambiar.
 
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
@@ -2351,6 +2426,11 @@ La web sale a producción **solo si**:
 | [ ] | Sección 13 completa — tus tareas manuales |
 | [ ] | Sección 14 vuelta 1 completa, y vuelta 2 correcta |
 | [ ] | Sección 61 verde — corregir precio al llegar (61.2 y 61.3 son bloqueantes: es dinero) |
+| [ ] | Sección 62 verde — pantallas «Solicitud» y «Trabajo» (62.4 y 62.6 son bloqueantes: aceptar y dinero) |
+| [ ] | Sección 63 verde — menú único (63.2, 63.7 y 63.8 son bloqueantes: contestar y enlaces de los correos) |
+| [ ] | Sección 64 verde — Agenda (64.2 y 64.4 son bloqueantes: bloquear y respetar reservas) |
+| [ ] | Sección 65 verde — Servicios, precios y reparto (65.2 y 65.3 son bloqueantes: los precios son los de siempre) |
+| [ ] | Sección 66 verde — Horario, «Conseguir clientes» y «atrás» (66.1, 66.2 y 66.6 son bloqueantes) |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**

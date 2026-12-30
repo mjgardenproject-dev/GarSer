@@ -92,7 +92,7 @@ const ServiceReview: React.FC<Props> = ({ questionnaire, answers, previews, vali
           )),
         )}
       </ul>
-      <p className="mt-3 text-sm text-gray-600">Podrás cambiarlo cuando quieras en «Mi perfil → Servicios».</p>
+      <p className="mt-3 text-sm text-gray-600">Podrás cambiarlo cuando quieras en «Mi negocio → Servicios y precios».</p>
     </div>
   );
 };

@@ -84,7 +84,7 @@ botones ya en producción.
 **Componente**: `src/components/common/AppHeader.tsx` (se crea en la Fase 1 del plan).
 
 Todas las pantallas internas con navegación propia (Mis Reservas, Mis Chats, Mi Cuenta,
-Gestión de Disponibilidad, y cualquier pantalla futura similar) usan este mismo header,
+Mi horario, y cualquier pantalla futura similar) usan este mismo header,
 para que la web se sienta unida:
 
 ```
@@ -138,7 +138,7 @@ Reglas:
 
 ## 6. Botones
 
-Patrón ya consistente en `UnsavedChangesModal.tsx`, `ConfirmDialog.tsx` y
+Patrón ya consistente en `ConfirmDialog.tsx` y
 `AvailabilityManager.tsx` — se formaliza para reutilizar tal cual:
 
 | Tipo | Clases base |
@@ -147,7 +147,7 @@ Patrón ya consistente en `UnsavedChangesModal.tsx`, `ConfirmDialog.tsx` y
 | Primario deshabilitado (sin cambios que guardar) | añadir `disabled:opacity-50 disabled:cursor-not-allowed` — el botón de guardar de un formulario **siempre** nace deshabilitado y se activa solo cuando hay cambios reales, igual que ya hace `AvailabilityManager.tsx:454` |
 | Secundario / cancelar | `w-full bg-white text-gray-700 border border-gray-200 py-3 px-4 rounded-xl font-bold hover:bg-gray-50` |
 | Destructivo (descartar, eliminar) | `w-full bg-white text-red-600 border border-red-200 py-3 px-4 rounded-xl font-bold hover:bg-red-50` |
-| Selector de subpágina (segmented control) | patrón ya usado en `AvailabilityManager.tsx:366-403` para "Ajustes puntuales / Horario fijo" — pestañas con fondo `bg-gray-100 rounded-xl p-1` y la activa en `bg-white shadow-sm` |
+| Selector de subpágina (segmented control) | pestañas con fondo `bg-gray-100 rounded-xl p-1` y la activa en `bg-white shadow-sm` |
 
 ## 7. Avisos y diálogos de confirmación
 
@@ -165,7 +165,7 @@ Tonos disponibles (`ConfirmTone`): `danger`, `warning`, `phytosanitary_warning`.
 - **La opción seguraa recibe el foco automático** al abrir el diálogo (nunca la
   destructiva), y `Escape` cierra el diálogo salvo que haya una acción en curso.
 - Para "salir sin guardar" con 3 opciones (guardar y salir / descartar / seguir editando)
-  se usa el patrón ya existente en `src/components/common/UnsavedChangesModal.tsx`
+  se usa el patrón ya existente en `src/components/common/ConfirmDialog.tsx`
   (mismo estilo visual, pero con 3 botones en vez de 2) — se mantiene como componente
   aparte porque su forma (3 acciones) no encaja en `useConfirmDialog` (2 acciones), no
   se fuerza a converger los dos componentes en esta ronda.
@@ -211,6 +211,8 @@ No mezclar los dos patrones dentro de la misma pantalla.
 ## 11. Activar servicios y guía de primeros pasos (2026-11-05)
 
 - **Botón «Activar»** (`src/components/gardener/ServiceActivateButton.tsx`) — la **única** forma de activar/desactivar un servicio (Mi perfil → Servicios y la ayuda «Completa tu cuenta»). Tres estados: *locked* (gris muy claro, falta el precio; **sigue siendo tocable**: abre la configuración y explica), *ready* (gris más oscuro, se puede activar) y *active* (verde, «Activado»). Un círculo sin texto no explica nada; no se vuelve a usar para esto.
+- **Apartado plegado** (`src/components/common/FoldSection.tsx`) — para lo que se toca poco («Recargos», «Más ajustes»). Cerrado resume lo que hay dentro; con algo sin rellenar se abre y lo dice: un error nunca queda escondido.
+- **«Atrás» del móvil** (`src/hooks/useBackGuard.ts`) — todo panel a pantalla completa, segundo paso o formulario con cambios sin guardar lo usa: «atrás» hace lo mismo que la X o la flecha y nunca pierde lo escrito.
 - **Guía de primeros pasos**: `ProviderSetupChecklist` en modo `guided` (un paso a la vez: el de ahora abierto con «Qué tienes que hacer», los demás en una línea, los hechos compactos). Los textos de cada paso viven en `src/shared/providerSetup.ts` (`detail` = por qué; `howTo` = cómo), **no** en los componentes.
 - **Franja «Paso X de N»** (`SetupGuideBanner`) en las pantallas donde se hace un paso (Servicios, Zona, Horario). Al guardar algo que cuenta para la ayuda, llamar a `notifySetupChanged()` (`src/utils/setupEvents.ts`): la ayuda y la franja se releen solas.
 - Un valor que el profesional **no ha decidido** no se preselecciona (horario, semanas de agenda, antelación): selector vacío («Elige…») y no se guarda hasta elegirlo.

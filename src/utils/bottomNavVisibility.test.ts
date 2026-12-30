@@ -9,6 +9,11 @@ describe('barra inferior del móvil (QA-187)', () => {
     expect(shouldShowBottomNav('/incidencias/0b1a-reserva', true)).toBe(false);
   });
 
+  it('no se pinta en la pantalla de una solicitud ni de un trabajo: «Aceptar» y «He terminado» van fijos abajo', () => {
+    expect(shouldShowBottomNav('/solicitudes/0b1a', true)).toBe(false);
+    expect(shouldShowBottomNav('/trabajos/0b1a', true)).toBe(false);
+  });
+
   it('sigue igual en el resto de pantallas', () => {
     for (const p of ['/dashboard', '/bookings', '/chat', '/account', '/mi-trabajo']) {
       expect(shouldShowBottomNav(p, true)).toBe(true);

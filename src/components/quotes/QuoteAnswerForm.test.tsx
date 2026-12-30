@@ -47,7 +47,7 @@ describe('QuoteAnswerForm', () => {
     h.isTeam = true;
     h.prepare.mockResolvedValue(rates(null));
     show();
-    expect(await screen.findByRole('link', { name: 'Ir a mis servicios' })).toHaveAttribute('href', '/empresa/configuracion?tab=services');
+    expect(await screen.findByRole('link', { name: 'Ir a mis servicios' })).toHaveAttribute('href', '/mi-negocio/servicios');
     expect(screen.queryByRole('button', { name: /Enviar presupuesto|Pon las horas/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'No puedo hacerlo' })).toBeEnabled();
   });

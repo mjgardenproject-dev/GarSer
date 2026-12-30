@@ -34,7 +34,7 @@ describe('ProviderModeNotice · aviso de la transición individual ⇄ equipo', 
     expect(readLastSeenMode('u1')).toBe('individual');
   });
 
-  it('individual → equipo: «Ya tienes equipo», con lo que cambia y lo que sigue igual, y «Ver mi equipo» lleva al panel de equipo', () => {
+  it('individual → equipo: «Ya tienes equipo», con lo que cambia y lo que sigue igual, y «Ver mi equipo» lleva a «Equipo»', () => {
     writeLastSeenMode('u1', 'individual');
     set('team');
     render(<ProviderModeNotice />);
@@ -43,7 +43,7 @@ describe('ProviderModeNotice · aviso de la transición individual ⇄ equipo', 
     expect(dialog.textContent).toMatch(/Qué sigue igual/);
     expect(dialog.textContent).toMatch(/Tus reseñas y tus reservas/);
     fireEvent.click(screen.getByRole('button', { name: 'Ver mi equipo' }));
-    expect(mocks.navigate).toHaveBeenCalledWith('/empresa');
+    expect(mocks.navigate).toHaveBeenCalledWith('/mi-negocio/equipo');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(readLastSeenMode('u1')).toBe('team');
   });

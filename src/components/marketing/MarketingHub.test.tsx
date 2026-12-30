@@ -60,6 +60,8 @@ const setStatus = (value: ProviderSetupStatus, link: { data: unknown; error: unk
     return { data: 1, error: null };
   });
 
+const openFold = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
 describe('MarketingHub', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -74,23 +76,26 @@ describe('MarketingHub', () => {
 
   it('enseña todo: QR y enlace, redes, materiales, mensajes e ideas', async () => {
     setStatus(status());
-    render(<MarketingHub onBack={vi.fn()} onCompleteAccount={vi.fn()} />);
+    render(<MarketingHub onCompleteAccount={vi.fn()} />);
 
-    expect(await screen.findByRole('heading', { name: 'Marketing' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Tu enlace y tu QR' })).toBeTruthy();
     // Lo que dice de los gastos de gestión sale de los ajustes vigentes (aquí, los de fábrica).
     expect(await screen.findByText('Tus clientes reservan contigo sin gastos de gestión (salvo en las visitas de un plan de mantenimiento).')).toBeTruthy();
     expect(screen.getByText(`https://garser.es/reservar/prov-1?c=${LINK_CODE}&utm_source=enlace`)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Para tus redes' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Flyer para redes/ })).toBeTruthy();
     for (const title of ['Tarjetas de visita', 'Tarjeta «Próxima visita»', 'Flyer para buzonear', 'Vinilo para la furgoneta', 'Cartel con pestañas', 'Pegatinas con QR', 'Cartel para la valla']) {
       expect(screen.getByText(title)).toBeTruthy();
     }
+    // Lo que se usa poco está plegado, pero está.
+    expect(screen.getByText('Tarjetas de visita').closest('[hidden]')).toBeTruthy();
     // Mensajes: WhatsApp sin teléfono (elige el contacto) y con el enlace con su origen.
-    const whatsapp = screen.getAllByRole('link', { name: /WhatsApp/ });
+    openFold(/Mensajes para WhatsApp/);
+    const whatsapp = screen.getAllByRole('link', { name: 'WhatsApp' });
     expect(whatsapp).toHaveLength(3);
     const href = whatsapp[0].getAttribute('href') ?? '';
     expect(href.startsWith('https://wa.me/?text=')).toBe(true);
     expect(decodeURIComponent(href)).toContain(`https://garser.es/reservar/prov-1?c=${LINK_CODE}&utm_source=whatsapp`);
-    expect(screen.getByRole('heading', { name: 'Ideas para promocionarte' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ideas para promocionarte/ })).toBeTruthy();
     // Aparece: no hay aviso de bloqueo y se puede descargar el QR.
     expect(screen.queryByText(/Todavía no apareces a los clientes/)).toBeNull();
     expect((screen.getByRole('button', { name: /Descargar QR/ }) as HTMLButtonElement).disabled).toBe(false);
@@ -110,8 +115,8 @@ describe('MarketingHub', () => {
   it('si los ajustes cambian, cambia lo que dice; si no se pueden leer, no promete nada', async () => {
     mocks.billing = { data: { ...FACTORY_TERMS, linkFirst: 'standard', linkRepeat: 'standard' }, error: null };
     setStatus(status());
-    const { unmount } = render(<MarketingHub onBack={vi.fn()} onCompleteAccount={vi.fn()} />);
-    expect(await screen.findByRole('heading', { name: 'Marketing' })).toBeTruthy();
+    const { unmount } = render(<MarketingHub onCompleteAccount={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: 'Tu enlace y tu QR' })).toBeTruthy();
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('get_public_billing_terms'));
     expect(await screen.findByText('Tus clientes reservan directamente contigo.')).toBeTruthy();
     expect(screen.queryByText(/sin gastos de gestión/i)).toBeNull();
@@ -119,21 +124,21 @@ describe('MarketingHub', () => {
 
     resetPublicBillingTermsCache();
     mocks.billing = { data: null, error: { message: 'offline' } };
-    render(<MarketingHub onBack={vi.fn()} onCompleteAccount={vi.fn()} />);
+    render(<MarketingHub onCompleteAccount={vi.fn()} />);
     expect(await screen.findByText('Tus clientes reservan directamente contigo.')).toBeTruthy();
     expect(screen.queryByText(/sin gastos de gestión/i)).toBeNull();
   });
 
   it('los mensajes para copiar nunca hablan de gastos de gestión (no se pueden corregir una vez enviados)', async () => {
     setStatus(status());
-    render(<MarketingHub onBack={vi.fn()} onCompleteAccount={vi.fn()} />);
-    const messages = (await screen.findByRole('heading', { name: 'Mensajes para tus clientes' })).closest('section') as HTMLElement;
+    render(<MarketingHub onCompleteAccount={vi.fn()} />);
+    const messages = (await screen.findByRole('button', { name: /Mensajes para WhatsApp/ })).closest('section') as HTMLElement;
     expect(messages.textContent ?? '').not.toMatch(/gesti[oó]n|comisi[oó]n|gratis/i);
   });
 
   it('sin la clave de su enlace no genera ningún material (un QR sin clave no exime de nada)', async () => {
     setStatus(status(), { data: null, error: { message: 'boom' } });
-    render(<MarketingHub onBack={vi.fn()} onCompleteAccount={vi.fn()} />);
+    render(<MarketingHub onCompleteAccount={vi.fn()} />);
     expect(await screen.findByText(/No hemos podido cargar tu enlace de reserva/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Descargar QR/ })).toBeNull();
     expect(screen.queryByText(/reservar\/prov-1/)).toBeNull();
@@ -141,7 +146,7 @@ describe('MarketingHub', () => {
 
   it('una clave mal formada se trata como si no hubiera clave', async () => {
     setStatus(status(), { data: { code: 'no-es-una-clave' }, error: null });
-    render(<MarketingHub onBack={vi.fn()} onCompleteAccount={vi.fn()} />);
+    render(<MarketingHub onCompleteAccount={vi.fn()} />);
     expect(await screen.findByText(/No hemos podido cargar tu enlace de reserva/)).toBeTruthy();
   });
 
@@ -152,8 +157,8 @@ describe('MarketingHub', () => {
     expect(await screen.findByRole('heading', { name: 'Vinilo para la furgoneta' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Lateral' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Portón' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Marketing/ }));
-    expect(await screen.findByRole('heading', { name: 'Para imprimir' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Conseguir clientes' }));
+    expect(await screen.findByRole('button', { name: /Para imprimir/ })).toBeTruthy();
   });
 
   it('descarga el QR y lo apunta', async () => {
@@ -174,7 +179,7 @@ describe('MarketingHub', () => {
     setStatus(status({ provider_kind: 'company' }));
     render(<MarketingHub onCompleteAccount={vi.fn()} />);
     expect(await screen.findByText(/reserva con vosotros online/)).toBeTruthy();
-    const messages = screen.getByRole('heading', { name: 'Mensajes para tus clientes' }).closest('section') as HTMLElement;
+    const messages = screen.getByRole('button', { name: /Mensajes para WhatsApp/ }).closest('section') as HTMLElement;
     expect(within(messages).getAllByText(/con nosotros|en nosotros|pasemos/).length).toBeGreaterThan(0);
   });
 });

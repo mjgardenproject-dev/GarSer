@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Loader2, MapPin, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { supabase } from '../../../lib/supabase';
 import { hourLabel, isTeamJob, type ScheduleJob, type ScheduleMember } from '../../../hooks/useCompanySchedule';
@@ -20,9 +21,11 @@ interface Props {
   members: ScheduleMember[];
   onClose: () => void;
   onSaved: () => void;
+  /** Desde la agenda: enlace a la pantalla del trabajo (contacto, terminar, cancelar). */
+  linkToJob?: boolean;
 }
 
-const JobSheet: React.FC<Props> = ({ job, members, onClose, onSaved }) => {
+const JobSheet: React.FC<Props> = ({ job, members, onClose, onSaved, linkToJob = false }) => {
   const hours = useMemo(() => Array.from({ length: job.duration }, (_, i) => job.start_hour + i), [job]);
   const initial = useMemo(() => hours.map((h) => job.hours.find((x) => x.hour === h)?.worker_id || ''), [hours, job]);
   const [plan, setPlan] = useState<string[]>(initial);
@@ -87,7 +90,15 @@ const JobSheet: React.FC<Props> = ({ job, members, onClose, onSaved }) => {
           <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"><X className="h-5 w-5" /></button>
         </div>
 
-        {job.status === 'pending' && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Aún tienes que aceptar este trabajo (en «Solicitudes»).</p>}
+        {job.status === 'pending' && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Aún tienes que aceptar este trabajo.</p>}
+        {linkToJob && (
+          <Link
+            to={job.status === 'pending' ? `/solicitudes/${job.booking_id}` : `/trabajos/${job.booking_id}`}
+            className="mt-3 flex min-h-12 items-center justify-center rounded-xl border border-gray-300 bg-white px-4 font-bold text-gray-800 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            {job.status === 'pending' ? 'Ver y contestar' : 'Ver el trabajo'}
+          </Link>
+        )}
 
         {team ? (
           <TeamJobSection job={job} members={members} editable={editable} onChanged={onSaved} />

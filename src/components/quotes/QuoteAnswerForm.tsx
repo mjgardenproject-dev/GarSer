@@ -112,7 +112,7 @@ const QuoteAnswerForm: React.FC<{ request: QuoteRequest; onDone: () => void | Pr
     }
   };
 
-  const ratesLink = isTeam ? '/empresa/configuracion?tab=services' : '/dashboard?tab=services';
+  const ratesLink = '/mi-negocio/servicios';
   const quoteItems = request.items.filter((item) => item.mode === 'quote');
   const missingRate = setup?.rates.find((rate) => !rate.config);
 

@@ -7,6 +7,8 @@ import { useAccount } from '../../contexts/AccountContext';
 import { useProviderMode } from '../../hooks/useProviderMode';
 import { isNavItemActive } from '../../utils/navActive';
 import { useUnreadChats } from '../../hooks/useUnreadChats';
+import { usePendingAnswers } from '../../hooks/usePendingAnswers';
+import { professionalNav } from './professionalNav';
 import GarserLogo from '../common/GarserLogo';
 import { HEADER_PAD_VAR, NAVBAR_HEIGHT_VAR, usePublishStickyHeight } from '../../hooks/useStickyHeight';
 
@@ -91,12 +93,16 @@ const Navbar: React.FC<NavbarProps> = ({ applicationStatus: propStatus }) => {
     { path: '/account', label: 'Mi Cuenta', icon: Settings },
   ];
 
-  const navItems = user && !shouldHideNav && isEmployee ? employeeItems : user && !shouldHideNav ? [
+  // El profesional aprobado tiene en el móvil el menú de abajo: ni desplegable ni «Salir» arriba (está en «Cuenta
+  // y avisos»). Entre 640 y 768 px no hay menú de abajo, así que ahí el desplegable sigue.
+  const isActivePro = isGardener && !shouldHideNav;
+  const toAnswer = usePendingAnswers(isActivePro);
+
+  const navItems = isActivePro ? professionalNav({ toAnswer, unreadChats }) : user && !shouldHideNav && isEmployee ? employeeItems : user && !shouldHideNav ? [
     { path: '/dashboard', label: 'Dashboard', icon: User },
     { path: '/bookings', label: 'Reservas', icon: Calendar },
     { path: '/chat', label: 'Chat', icon: MessageCircle, badge: unreadChats },
-    // El profesional lee las suyas en su panel; esta entrada es la del cliente que valora.
-    ...(!isGardener && !isAdmin ? [{ path: '/valoraciones', label: 'Valoraciones', icon: Star }] : []),
+    ...(!isAdmin ? [{ path: '/valoraciones', label: 'Valoraciones', icon: Star }] : []),
     { path: '/account', label: 'Mi Cuenta', icon: Settings },
     ...(isAdmin ? [{ path: '/admin/applications', label: 'Solicitudes', icon: Shield }] as any[] : [])
   ] : [];
@@ -117,7 +123,7 @@ const Navbar: React.FC<NavbarProps> = ({ applicationStatus: propStatus }) => {
             <button
               onClick={handleLogoClick}
               className={`flex-shrink-0 flex items-center focus:outline-none ${shouldHideNav ? 'cursor-default' : ''}`}
-              aria-label="Ir al dashboard"
+              aria-label="Ir al inicio"
             >
               <GarserLogo className="h-8 w-auto" textClassName="ml-2 text-xl font-bold text-gray-900" />
             </button>
@@ -130,7 +136,7 @@ const Navbar: React.FC<NavbarProps> = ({ applicationStatus: propStatus }) => {
             <div className="flex items-center gap-1 lg:gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = isNavItemActive(item.path, location.pathname, isTeam);
+                const isActive = isNavItemActive(item.path, location.pathname);
                 return (
                   <button
                     key={item.path}
@@ -175,7 +181,7 @@ const Navbar: React.FC<NavbarProps> = ({ applicationStatus: propStatus }) => {
                 onClick={handleSignOut}
                 aria-label="Cerrar sesión"
                 title="Cerrar sesión"
-                className="flex items-center px-2 lg:px-3 py-2 text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                className={`${isActivePro ? 'hidden sm:flex' : 'flex'} items-center px-2 lg:px-3 py-2 text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors`}
               >
                 <LogOut className="w-4 h-4 lg:mr-2" />
                 <span className="hidden lg:inline">Salir</span>
@@ -192,7 +198,7 @@ const Navbar: React.FC<NavbarProps> = ({ applicationStatus: propStatus }) => {
             {/* Botón menú móvil */}
             {user && (
               <button
-                className="md:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100"
+                className={`${isActivePro ? 'hidden sm:block' : ''} md:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100`}
                 aria-label="Abrir menú"
                 onClick={() => setIsMobileMenuOpen(v => !v)}
               >
@@ -208,7 +214,7 @@ const Navbar: React.FC<NavbarProps> = ({ applicationStatus: propStatus }) => {
             <div className="px-4 py-3 space-y-2">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = isNavItemActive(item.path, location.pathname, isTeam);
+                const isActive = isNavItemActive(item.path, location.pathname);
                 return (
                   <button
                     key={item.path}

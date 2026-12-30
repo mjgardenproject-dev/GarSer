@@ -348,7 +348,7 @@ const ActivationWizardPage: React.FC = () => {
         </p>
         <button
           type="button"
-          onClick={() => navigate('/empresa/horario')}
+          onClick={() => navigate('/mi-horario')}
           className="mt-4 inline-flex min-h-12 items-center rounded-xl border border-gray-300 bg-white px-4 font-semibold text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
         >
           Abrir el horario del equipo
@@ -585,7 +585,7 @@ const ActivationWizardPage: React.FC = () => {
           }
         }
       }
-      if (presetFailed) setServiceError('Las invitaciones se enviaron, pero alguna configuración no se guardó: hazla en «Equipo» cuando acepten.');
+      if (presetFailed) setServiceError('Las invitaciones se enviaron, pero alguna configuración no se guardó: hazla en «Mi negocio → Equipo» cuando acepten.');
       setBusy(false);
       setSentInvites((prev) => [...prev, ...sent]);
       // Quedan solo los correos que fallaron, para corregirlos.
@@ -688,7 +688,7 @@ const ActivationWizardPage: React.FC = () => {
     body = (
       <div>
         <h1 className="text-2xl font-bold text-gray-900">{serviceName ?? ''}</h1>
-        <p className="mt-2 text-gray-600">Este servicio se configura en «Mi perfil → Servicios».</p>
+        <p className="mt-2 text-gray-600">Este servicio se configura en «Mi negocio → Servicios y precios».</p>
       </div>
     );
     footer = (
@@ -719,7 +719,7 @@ const ActivationWizardPage: React.FC = () => {
             count={pendingRequests}
             onOpen={() => {
               pauseActivation();
-              navigate(isTeam ? '/empresa/solicitudes' : '/dashboard?tab=requests');
+              navigate('/solicitudes');
             }}
           />
         )

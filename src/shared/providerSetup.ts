@@ -221,7 +221,7 @@ function servicesStep(status: ProviderSetupStatus): SetupStep {
         detail: `Has empezado con ${serviceList(notActive.map((s) => s.name))}, pero a su precio le faltan datos. Termina de configurarlo y actívalo.`,
         state: 'todo',
         services,
-        howTo: ['Toca el engranaje del servicio y termina de poner su precio.', 'Guarda y pulsa «Activar».'],
+        howTo: ['Toca el servicio y termina de poner su precio.', 'Guarda y pulsa «Activar».'],
         cta: { label: 'Terminar de configurar', target: { kind: 'profile', tab: 'services' } },
       };
     }
@@ -231,8 +231,8 @@ function servicesStep(status: ProviderSetupStatus): SetupStep {
       detail: 'Activa al menos un servicio con tus precios: es lo que los clientes pueden reservarte.',
       state: 'todo',
       howTo: [
-        'Elige el servicio que más haces y toca el engranaje.',
-        'Pon tus precios y pulsa «Guardar».',
+        'Toca el servicio que más haces.',
+        'Pon tus precios y pulsa «Guardar cambios».',
         'Vuelve a la lista y pulsa «Activar».',
       ],
       cta: { label: 'Configurar servicios', target: { kind: 'profile', tab: 'services' } },
@@ -246,7 +246,7 @@ function servicesStep(status: ProviderSetupStatus): SetupStep {
       detail: `${joinNames(rateMissing)} ${plural(rateMissing.length, 'funciona', 'funcionan')} ahora por presupuesto: pon tu precio por hora para recibir solicitudes.`,
       state: 'todo',
       services,
-      howTo: ['Toca el engranaje del servicio.', 'Pon tu precio por hora y pulsa «Guardar cambios».'],
+      howTo: ['Toca el servicio.', 'Pon tu precio por hora y pulsa «Guardar cambios».'],
       cta: { label: 'Poner mi precio por hora', target: { kind: 'profile', tab: 'services' } },
     };
   }
@@ -350,7 +350,7 @@ function soloLicenseStep(status: ProviderSetupStatus): SetupStep | null {
       ...base,
       state: renew ? 'warning' : 'todo',
       detail: `${renew ? 'Tu carnet ha caducado' : 'Falta tu carnet aprobado'}: sin él no recibes solicitudes de ${name}, tampoco para tratamientos ecológicos.`,
-      howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi perfil», pestaña «Personal».', 'GarSer la revisa y te avisa.'],
+      howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi negocio → Perfil y carnet».', 'GarSer la revisa y te avisa.'],
       cta: cta(renew ? 'Renovar carnet' : 'Subir carnet'),
     };
   }
@@ -370,7 +370,7 @@ function soloLicenseStep(status: ProviderSetupStatus): SetupStep | null {
         ...base,
         state: 'todo',
         detail: 'Súbelo para salir en los tratamientos con producto químico o herbicida. Sin él solo apareces en los ecológicos.',
-        howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi perfil», pestaña «Personal».', 'GarSer la revisa y te avisa.'],
+        howTo: ['Haz una foto clara de tu carnet fitosanitario.', 'Súbela en «Mi negocio → Perfil y carnet».', 'GarSer la revisa y te avisa.'],
         cta: cta('Subir carnet'),
       };
   }
@@ -386,7 +386,7 @@ function companyTeamStep(team: ProviderSetupTeam): SetupStep {
       title: 'Quién hace los trabajos',
       detail: `Activa «Yo también trabajo» o invita a tu equipo: sin nadie que trabaje no recibes reservas.${invites}`,
       state: 'todo',
-      howTo: ['Si tú también trabajas, activa «Yo también trabajo».', 'O invita a tu equipo por correo desde la pestaña «Equipo».'],
+      howTo: ['Si tú también trabajas, activa «Yo también trabajo».', 'O invita a tu equipo por correo desde «Mi negocio → Equipo».'],
       cta: { label: 'Ir a Equipo', target: { kind: 'team' } },
     };
   }
@@ -424,7 +424,7 @@ function companyServicesStep(status: ProviderSetupStatus, team: ProviderSetupTea
     detail: `Nadie de tu equipo hace ${joinNames(uncovered.map((s) => s.name))}. ${uncovered.length === 1 ? 'Asígnalo' : 'Asígnalos'} a alguien.${
       phytoNeedsLicense ? ' Los fitosanitarios necesitan a alguien con el carnet aprobado.' : ''
     }`,
-    howTo: ['Abre a cada persona en la pestaña «Equipo».', 'Marca los servicios que hace.'],
+    howTo: ['Abre a cada persona en «Mi negocio → Equipo».', 'Marca los servicios que hace.'],
     cta: { label: 'Asignar servicios', target: { kind: 'team' } },
   };
 }

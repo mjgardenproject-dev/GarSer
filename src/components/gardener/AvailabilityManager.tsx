@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Calendar, Save, ChevronLeft, ChevronRight, RefreshCw, Loader2 } from 'lucide-react';
+import { Save, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { format, parseISO, startOfWeek, endOfWeek, eachDayOfInterval, subWeeks, addWeeks, isBefore, isToday, startOfToday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 import RecurringScheduleManager from './RecurringScheduleManager';
 import AppHeader from '../common/AppHeader';
 import { useConfirmDialog } from '../common/ConfirmDialog';
+import { useBackGuard } from '../../hooks/useBackGuard';
 
 interface AvailabilityManagerProps {
   onBack?: () => void;
@@ -34,15 +35,14 @@ interface AvailabilityManagerProps {
   readOnly?: boolean;
   /** Texto del aviso en solo lectura (p. ej. «Tu horario lo pone Jardines Sol»). */
   readOnlyNote?: string;
-  /** Pestaña con la que se abre. «Completar la cuenta» lleva a crear el horario fijo. */
-  initialTab?: 'weekly' | 'recurring';
 }
 
-const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyFrom = 'provider', hideMinNotice = false, member, readOnly = false, readOnlyNote, initialTab = 'weekly' }) => {
+const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyFrom = 'provider', hideMinNotice = false, member, readOnly = false, readOnlyNote }) => {
   const { user, loading: authLoading } = useAuth();
+  // Se abre en el horario de siempre; «Cambiar solo una semana» es un segundo paso. Quien solo mira ve la semana.
   // De quién es el horario que se ve: el propio o (D22) el de un empleado del dueño.
   const ownerUserId = member?.userId ?? user?.id;
-  const [activeTab, setActiveTab] = useState<'weekly' | 'recurring'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'weekly' | 'recurring'>(readOnly ? 'weekly' : 'recurring');
   const [selectedWeek, setSelectedWeek] = useState(new Date());
   const [weeklyAvailability, setWeeklyAvailability] = useState<{ [date: string]: { [hour: number]: boolean } }>({});
   const [loading, setLoading] = useState(false);
@@ -423,59 +423,39 @@ const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyF
     return !!set && set.has(hour);
   };
 
+  // Dentro de «Cambiar solo una semana», volver es volver al horario de siempre.
+  const inOneWeek = activeTab === 'weekly' && !readOnly;
   const handleBack = () => {
-    if (hasUnsavedChanges) {
-      confirmUnsavedChanges(() => onBack?.(), () => onBack?.());
+    if (inOneWeek) {
+      switchTab('recurring');
       return;
     }
-    onBack?.();
+    const exit = () => leave(() => onBack?.());
+    if (hasUnsavedChanges) confirmUnsavedChanges(exit, exit);
+    else exit();
   };
+  // El «atrás» del móvil hace lo mismo que la flecha: no pierde lo que hay sin guardar.
+  const leave = useBackGuard(inOneWeek || hasUnsavedChanges, handleBack);
 
   return (
     <div className="relative">
       <AppHeader
-        title={member ? `Horario de ${member.name}` : readOnly ? 'Mi horario' : 'Gestión de Disponibilidad'}
+        title={inOneWeek ? 'Cambiar una semana' : member ? `Horario de ${member.name}` : 'Mi horario'}
         onBack={onBack ? handleBack : undefined}
-        backLabel="Salir"
       >
         {readOnly ? (
           <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
             {readOnlyNote || 'Tu horario lo pone tu empresa. Si necesitas cambiar algo, habla con ella.'}
           </p>
         ) : (<>
-        <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg">
-          <button
-            onClick={() => switchTab('weekly')}
-            className={`flex-1 flex items-center justify-center py-2 text-sm font-medium rounded-md transition-colors ${
-              activeTab === 'weekly'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-900'
-            }`}
-          >
-            <Calendar className="w-4 h-4 mr-2" />
-            Ajustes puntuales
-          </button>
-          <button
-            onClick={() => switchTab('recurring')}
-            className={`flex-1 flex items-center justify-center py-2 text-sm font-medium rounded-md transition-colors ${
-              activeTab === 'recurring'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-900'
-            }`}
-          >
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Horario fijo
-          </button>
-        </div>
-
         <button
           onClick={handleHeaderSave}
           disabled={savingCombined || !hasUnsavedChanges}
           className={`
-            w-full py-2.5 px-4 text-sm rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-200
+            w-full min-h-12 px-4 text-base rounded-xl font-bold flex items-center justify-center gap-2 transition-all duration-200
             ${hasUnsavedChanges
               ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-lg shadow-emerald-700/20 active:scale-[0.98]'
-              : 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
+              : 'bg-gray-200 text-gray-500 cursor-not-allowed shadow-none'
             }
             ${savingCombined ? 'opacity-70 cursor-wait' : ''}
           `}
@@ -491,20 +471,16 @@ const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyF
       </AppHeader>
 
       <div className="max-w-full sm:max-w-3xl md:max-w-4xl mx-auto px-4 py-4 sm:p-6">
-        <p className="text-xs text-gray-500 mb-6 px-1">
+        {activeTab === 'weekly' && <p className="text-base text-gray-700 mb-6">
           {readOnly
             ? 'Las horas en verde son las que tu empresa cuenta contigo; en ámbar y verde oscuro, trabajos.'
             : member
-              ? (activeTab === 'weekly'
-                ? `Cambia las horas de ${member.name} en días concretos. Las horas con trabajo no se pueden quitar.`
-                : `Define el horario fijo de ${member.name}. Se aplica automáticamente a las próximas semanas.`)
-              : activeTab === 'weekly'
-                ? 'Modifica franjas concretas de esta semana — excepciones, bloqueos o horas extra sobre tu horario fijo.'
-                : 'Define tu plantilla semanal recurrente. Se aplica automáticamente a las próximas semanas.'}
-        </p>
+              ? `Toca una hora para ponerla o quitarla. Solo cambia esta semana de ${member.name}. Las horas con trabajo no se pueden quitar.`
+              : 'Toca una hora para abrirla o cerrarla. Solo cambia esta semana, no tu horario de siempre.'}
+        </p>}
 
 
-        {activeTab === 'recurring' ? (
+        {activeTab === 'recurring' ? (<>
           <RecurringScheduleManager
             key={recurringMountKey}
             onChangePending={handleRecurringPending}
@@ -514,13 +490,25 @@ const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyF
             hideMinNotice={hideMinNotice || !!member}
             member={member}
           />
-        ) : (
+          <button
+            type="button"
+            onClick={() => switchTab('weekly')}
+            className="mt-6 flex min-h-14 w-full items-center gap-3 border-y border-gray-200 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 [touch-action:manipulation]"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-bold text-gray-900">Cambiar solo una semana</span>
+              <span className="block text-base text-gray-600">Vacaciones, un día libre o unas horas de más</span>
+            </span>
+            <ChevronRight className="h-6 w-6 shrink-0 text-gray-500" aria-hidden="true" />
+          </button>
+        </>) : (
           <>
             {/* 4. Selector de la semana actual */}
             <div className="flex items-center justify-center space-x-4 mb-6">
               <button
                 onClick={() => navigateWeek('prev')}
-                className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Semana anterior"
+                className="flex h-11 w-11 items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -531,27 +519,23 @@ const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyF
                   {format(endOfWeek(selectedWeek, { weekStartsOn: 1 }), 'dd MMM yyyy', { locale: es })}
                 </p>
                 {!hasRecurringSchedule && !Object.values(weeklyAvailability).some(day => Object.values(day).some(v => v)) && (
-                  <p className="text-xs text-red-500 mt-1 font-medium">
-                    No hay disponibilidad configurada
+                  <p className="text-sm text-red-700 mt-1 font-medium">
+                    No hay horas abiertas
                   </p>
                 )}
               </div>
               
               <button
                 onClick={() => navigateWeek('next')}
-                className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Semana siguiente"
+                className="flex h-11 w-11 items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
 
-            {/* 5. Título del calendario (el guardado vive en el header, fallo 14) */}
-            <div className="mb-2 px-1">
-              <h3 className="text-lg font-semibold text-gray-900">Calendario semanal</h3>
-            </div>
-
             {/* Leyenda compacta ANTES del calendario (en móvil quedaba al final y no se veía) */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 px-1 text-[11px] sm:text-xs text-gray-600">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 px-1 text-sm text-gray-700">
               <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-100 border border-green-400 inline-block" />Disponible</span>
               <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-600 border border-green-700 inline-block" />Reservado</span>
               <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-amber-100 border border-amber-400 inline-block" />Solicitada</span>
@@ -694,13 +678,6 @@ const AvailabilityManager: React.FC<AvailabilityManagerProps> = ({ onBack, busyF
         )}
         </>
       )}
-
-        {/* Nota de uso */}
-        {activeTab === 'weekly' && (
-          <div className="mt-6 bg-gray-50 rounded-lg p-4 text-sm text-gray-600">
-            <p className="leading-snug">{readOnly ? 'Horario: 7:00 – 20:00 (bloques de 1 hora).' : `Toca cada bloque para cambiar ${member ? `la disponibilidad de ${member.name}` : 'tu disponibilidad'}. Horario: 7:00 – 20:00 (bloques de 1 hora).`}</p>
-          </div>
-        )}
       </div>
 
       {confirmDialog}

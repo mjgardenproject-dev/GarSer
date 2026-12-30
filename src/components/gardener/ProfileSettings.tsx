@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProviderSetupStatus } from '../../hooks/useProviderSetupStatus';
 import { useProviderMode } from '../../hooks/useProviderMode';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { User, ArrowLeft } from 'lucide-react';
+import AppHeader from '../common/AppHeader';
+import { PROVIDER_PATHS } from '../../utils/providerPaths';
 import {
   Service,
   GardenerProfile,
@@ -21,8 +22,7 @@ import { supabase } from '../../lib/supabase';
 import { useOwnPhytoLicenseStatus } from '../../hooks/useOwnPhytoLicenseStatus';
 import toast from 'react-hot-toast';
 import { TreePruningServiceConfig } from '../../types/treePruning';
-import UnsavedChangesModal from '../common/UnsavedChangesModal';
-import ProfileSidebar from './profile-tabs/ProfileSidebar';
+import { LoadError, PageSpinner } from '../../pages/profesional/PageStates';
 import PersonalTab from './profile-tabs/PersonalTab';
 import CoverageTab from './profile-tabs/CoverageTab';
 import ServicesTab from './profile-tabs/ServicesTab';
@@ -88,12 +88,22 @@ type FormData = yup.InferType<typeof schema>;
 
 interface ProfileSettingsProps {
   onBack?: () => void;
+  /** Cada apartado es su propia pantalla en «Mi negocio». */
+  section: ProfileSection;
 }
 
-const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
+export type ProfileSection = 'personal' | 'coverage' | 'services';
+const SECTION_TITLE: Record<ProfileSection, string> = {
+  personal: 'Perfil y carnet',
+  coverage: 'Zona de trabajo',
+  services: 'Servicios y precios',
+};
+
+const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack, section: activeTab }) => {
   const { user } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'personal';
+  const navigate = useNavigate();
+  // La posición se recuerda por apartado: la de uno no sirve para otro.
+  const scrollKey = `gardener_profile_scroll_pos_${activeTab}`;
 
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(false);
@@ -115,34 +125,21 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   // El carnet se lee aquí, no solo al abrir «Personal» (QA-050). El equipo no lo usa: cada persona tiene el suyo.
   const [licenseStatus, setLicenseStatus] = useOwnPhytoLicenseStatus(!isTeam);
 
-  // Refactor State
-  const [expandedServiceId, setExpandedServiceId] = useState<string | null>(() => {
-      // Try to restore from local storage if available
-      return localStorage.getItem('gardener_profile_expanded_service') || null;
-  });
+  // Hasta saber qué hay guardado no se pinta la lista: diría «sin precio» de servicios que sí lo tienen.
+  const [pricesState, setPricesState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [savedConfigs, setSavedConfigs] = useState<Record<string, any>>({});
   // Servicios por presupuesto: la tarifa provisional, por id de servicio (su propia columna).
   const [savedQuoteConfigs, setSavedQuoteConfigs] = useState<Record<string, unknown>>({});
-  const [dirtyServices, setDirtyServices] = useState<Record<string, boolean>>({});
   const [isRestoringScroll, setIsRestoringScroll] = useState(() => {
     // Start true only if we have a saved position
-    return !!localStorage.getItem('gardener_profile_scroll_pos');
+    return !!localStorage.getItem(scrollKey);
   });
   
-  // Persist expanded service ID
-  useEffect(() => {
-    if (expandedServiceId) {
-        localStorage.setItem('gardener_profile_expanded_service', expandedServiceId);
-    } else {
-        localStorage.removeItem('gardener_profile_expanded_service');
-    }
-  }, [expandedServiceId]);
-
   // Scroll Restoration Logic
   useEffect(() => {
       const handleScroll = () => {
           if (isRestoringScroll) return;
-          localStorage.setItem('gardener_profile_scroll_pos', window.scrollY.toString());
+          localStorage.setItem(scrollKey, window.scrollY.toString());
       };
 
       // Debounce scroll event slightly to avoid excessive writes
@@ -162,7 +159,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   // Restore scroll position after services are loaded
   useEffect(() => {
       if (services.length > 0) {
-          const savedScroll = localStorage.getItem('gardener_profile_scroll_pos');
+          const savedScroll = localStorage.getItem(scrollKey);
           if (savedScroll) {
               const scrollPos = parseInt(savedScroll, 10);
               
@@ -197,13 +194,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
       }
   }, [services]);
 
-  // Modal State
-  const [modalState, setModalState] = useState<{
-    isOpen: boolean;
-    pendingServiceId: string | null; // The service user wanted to open/close
-    action: 'expand' | 'collapse' | 'toggle';
-  }>({ isOpen: false, pendingServiceId: null, action: 'collapse' });
-
   const methods = useForm<FormData>({
     resolver: yupResolver(schema) as any,
     defaultValues: {
@@ -224,53 +214,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
     fetchServices();
     fetchGardenerProfile();
   }, [user]);
-
-  // Deep comparison helper (simple JSON based for this use case)
-  const isDifferent = (obj1: any, obj2: any) => {
-    return JSON.stringify(obj1) !== JSON.stringify(obj2);
-  };
-
-  const updateDirtyState = (serviceName: string, currentConfig: any) => {
-    // Find saved config for this service
-    const saved = savedConfigs[serviceName];
-    // If no saved config (new service setup), compare with undefined or empty default
-    const isDirty = isDifferent(currentConfig, saved);
-    
-    setDirtyServices(prev => ({
-        ...prev,
-        [serviceName]: isDirty
-    }));
-  };
-
-  // Effect to track dirty state when configs change
-  // We need to map service Name to the config state variable
-  useEffect(() => {
-     updateDirtyState('Poda de palmeras', palmConfig);
-  }, [palmConfig, savedConfigs]);
-
-  useEffect(() => {
-      updateDirtyState('Corte de césped', lawnConfig);
-  }, [lawnConfig, savedConfigs]);
-
-  useEffect(() => {
-      updateDirtyState('Poda de setos', hedgeConfig);
-  }, [hedgeConfig, savedConfigs]);
-  
-  useEffect(() => {
-      updateDirtyState('Poda de árboles', treePruningConfig);
-  }, [treePruningConfig, savedConfigs]);
-
-  useEffect(() => {
-      updateDirtyState('Poda de plantas y arbustos', shrubConfig);
-  }, [shrubConfig, savedConfigs]);
-
-  useEffect(() => {
-      updateDirtyState('Servicios fitosanitarios', phytosanitaryConfig);
-  }, [phytosanitaryConfig, savedConfigs]);
-
-  useEffect(() => {
-      updateDirtyState('Desbroce de malas hierbas', weedingConfig);
-  }, [weedingConfig, savedConfigs]);
 
   const normalizeServiceConfig = (serviceName: string, config: unknown) => {
     if (serviceName === 'Servicios fitosanitarios') {
@@ -387,11 +330,17 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
     const loadConfigs = async () => {
       if (!user?.id || services.length === 0) return;
       
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('gardener_service_prices')
         .select('service_id, additional_config, active, quote_config')
         .eq('gardener_id', user.id);
-        
+
+      if (error) {
+        console.error('Error fetching service prices:', error);
+        setPricesState((prev) => (prev === 'ready' ? prev : 'error'));
+        return;
+      }
+
       if (data) {
         const newSavedConfigs: Record<string, any> = {};
         const activeServiceIds: string[] = [];
@@ -429,6 +378,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
         setSavedConfigs(newSavedConfigs);
         setSavedQuoteConfigs(newQuoteConfigs);
         setValue('services', activeServiceIds);
+        setPricesState('ready');
       }
     };
     loadConfigs();
@@ -449,6 +399,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
       setServices(filtered);
     } catch (error) {
       console.error('Error fetching services:', error);
+      setPricesState((prev) => (prev === 'ready' ? prev : 'error'));
     }
   };
 
@@ -476,90 +427,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
     }
   };
 
-  // --- Accordion Logic ---
-
-  const handleExpand = (serviceId: string) => {
-    // If clicking the already expanded service, collapse it
-    if (expandedServiceId === serviceId) {
-        checkUnsavedAndAction(null, 'collapse');
-    } else {
-        // Switching to another service
-        checkUnsavedAndAction(serviceId, 'expand');
-    }
-  };
-
-  const checkUnsavedAndAction = (targetServiceId: string | null, action: 'expand' | 'collapse' | 'toggle') => {
-    // Identify currently expanded service
-    if (!expandedServiceId) {
-        // Nothing open, safe to proceed
-        if (action === 'expand' && targetServiceId) setExpandedServiceId(targetServiceId);
-        if (action === 'collapse') setExpandedServiceId(null);
-        return;
-    }
-
-    const currentService = services.find(s => s.id === expandedServiceId);
-    if (!currentService) {
-        setExpandedServiceId(targetServiceId);
-        return;
-    }
-
-    // Check if dirty
-    const isDirty = dirtyServices[currentService.name];
-
-    if (isDirty) {
-        setModalState({
-            isOpen: true,
-            pendingServiceId: targetServiceId,
-            action
-        });
-    } else {
-        // Safe to switch
-        setExpandedServiceId(targetServiceId);
-    }
-  };
-
-  const handleModalSave = async () => {
-      // Find the currently expanded service (the one we are closing)
-      if (!expandedServiceId) return;
-      const service = services.find(s => s.id === expandedServiceId);
-      if (!service) return;
-
-      // Trigger save for that service
-      // We need a mapping to call the specific save function
-      // Or we can manually call the save logic here since we have the state
-      const success = await saveServiceConfigInternal(service);
-      
-      if (success) {
-          closeModalAndProceed();
-      }
-  };
-
-  const handleModalDiscard = () => {
-      // Revert changes for currently expanded service
-      if (expandedServiceId) {
-          const service = services.find(s => s.id === expandedServiceId);
-          if (service) {
-              const saved = savedConfigs[service.name];
-              // Restore state
-              switch(service.name) {
-                case 'Poda de palmeras': setPalmConfig(saved); break;
-                case 'Corte de césped': setLawnConfig(saved); break;
-                case 'Poda de setos': setHedgeConfig(saved); break;
-                case 'Poda de árboles': setTreePruningConfig(saved); break;
-                case 'Poda de plantas y arbustos': setShrubConfig(saved); break;
-                case 'Servicios fitosanitarios': setPhytosanitaryConfig(ensurePhytosanitaryPersistedConfig(saved)); break;
-                case 'Desbroce de malas hierbas': setWeedingConfig(saved); break;
-              }
-          }
-      }
-      closeModalAndProceed();
-  };
-
-  const closeModalAndProceed = () => {
-      setExpandedServiceId(modalState.pendingServiceId);
-      setModalState({ isOpen: false, pendingServiceId: null, action: 'collapse' });
-  };
-
   // --- Toggle Logic ---
 
   const handleToggleService = async (serviceId: string) => {
@@ -570,7 +437,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
     if (!service || !user) return;
 
     if (!isActive && !isServiceConfigValid(service)) {
-      checkUnsavedAndAction(serviceId, 'expand');
       toast.error(`Configuración incompleta para ${service.name}`);
       return;
     }
@@ -602,28 +468,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   };
 
   // --- Save Logic ---
-
-  const saveServiceConfigInternal = async (service: Service): Promise<boolean> => {
-      if (!user) return false;
-      const isActive = watchedServices.includes(service.id);
-      const payload = buildServicePricePayload(service, isActive);
-
-      try {
-        const { error } = await (supabase.from('gardener_service_prices') as any).upsert(payload, {
-          onConflict: 'gardener_id,service_id',
-        });
-        if (error) throw error;
-        
-        setSavedConfigs(prev => ({ ...prev, [service.name]: payload.additional_config }));
-        toast.success(isActive ? 'Configuración guardada y servicio sincronizado' : 'Configuración guardada');
-        notifySetupChanged();
-        return true;
-      } catch (error) {
-        console.error(`Error saving ${service.name}:`, error);
-        toast.error(`Error al guardar`);
-        return false;
-      }
-  };
 
   // Fase 10 (cambio lógico, 2026-09-15): devuelve si el guardado tuvo éxito, para que el
   // botón "Guardar cambios" del nuevo header manual (ServicesTab) sepa si puede cerrar el
@@ -764,9 +608,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   // «Activado» de otro servicio, que un segundo toque desactivaba sin querer.
   const sortedServices = useMemo(() => [...services].sort((a, b) => a.name.localeCompare(b.name)), [services]);
 
-  const handleTabChange = (tab: string) => {
-    setSearchParams({ tab });
-  };
 
   const personalInitialData = useMemo(() => ({
     full_name: gardenerProfile?.full_name || '',
@@ -780,35 +621,15 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   }), [gardenerProfile?.address, gardenerProfile?.max_distance]);
 
   return (
+    <>
+    <AppHeader title={SECTION_TITLE[activeTab]} onBack={onBack} />
     <div
         className="max-w-full sm:max-w-3xl md:max-w-4xl mx-auto py-4 sm:p-6 lg:px-6 transition-opacity duration-300"
         style={{ opacity: isRestoringScroll ? 0 : 1 }}
     >
-      {onBack && (
-        <button
-          onClick={onBack}
-          className="mb-6 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg shadow-sm transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Volver al Panel
-        </button>
-      )}
-      
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center">
-          <User className="w-6 h-6 sm:w-8 sm:h-8 mr-3 text-green-600" />
-          Configuración del Perfil
-        </h2>
-      </div>
-
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Sidebar Navigation */}
-        <div className="md:w-64 flex-shrink-0">
-          <ProfileSidebar activeTab={activeTab} onTabChange={handleTabChange} />
-        </div>
-
+      <div>
         {/* Tab Content Area */}
-        <div className="flex-1 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100">
           <FormProvider {...methods}>
             <form onSubmit={handleSubmit((formData) => onSaveProfileInfo(formData), onError)}>
               {activeTab === 'personal' && (
@@ -830,19 +651,21 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                 />
               )}
 
-              {activeTab === 'services' && (
+              {activeTab === 'services' && pricesState === 'loading' && <PageSpinner />}
+              {activeTab === 'services' && pricesState === 'error' && (
+                <LoadError text="No hemos podido cargar tus servicios." onRetry={() => { setPricesState('loading'); void fetchServices(); }} />
+              )}
+              {activeTab === 'services' && pricesState === 'ready' && (
                 <div>
                   <ServicesTab
                     sortedServices={sortedServices}
                     watchedServices={watchedServices}
-                    expandedServiceId={expandedServiceId}
                     handleToggleService={handleToggleService}
                     uncoveredServiceIds={uncoveredServiceIds}
                     canActivateService={(serviceId) => {
                       const svc = services.find((candidate) => candidate.id === serviceId);
                       return svc ? isServiceConfigValid(svc) : false;
                     }}
-                    handleExpand={handleExpand}
                     handleWrapperSave={handleWrapperSave}
                     configs={{
                       palmConfig,
@@ -867,7 +690,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                     savedQuoteConfigs={savedQuoteConfigs}
                     onSaveQuoteConfig={handleSaveQuoteConfig}
                     isTeam={isTeam}
-                    onGoToLicense={() => handleTabChange('personal')}
+                    onGoToLicense={() => navigate(PROVIDER_PATHS.profile, { replace: true })}
                   />
                 </div>
               )}
@@ -876,14 +699,8 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
         </div>
       </div>
 
-      <UnsavedChangesModal 
-        isOpen={modalState.isOpen}
-        serviceName={services.find(s => s.id === expandedServiceId)?.name || 'Servicio'}
-        onSave={handleModalSave}
-        onDiscard={handleModalDiscard}
-        onCancel={() => setModalState({ isOpen: false, pendingServiceId: null, action: 'collapse' })}
-      />
     </div>
+    </>
   );
 };
 

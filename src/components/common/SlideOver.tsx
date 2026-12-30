@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useBackGuard } from '../../hooks/useBackGuard';
 
 interface SlideOverProps {
   isOpen: boolean;
@@ -11,6 +12,9 @@ interface SlideOverProps {
 }
 
 const SlideOver: React.FC<SlideOverProps> = ({ isOpen, onClose, title, headerActions, children }) => {
+  // El «atrás» del móvil cierra el panel (y pregunta si hay cambios), en vez de salir de la pantalla.
+  useBackGuard(isOpen, onClose);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -30,11 +34,11 @@ const SlideOver: React.FC<SlideOverProps> = ({ isOpen, onClose, title, headerAct
       <div className="fixed inset-y-0 right-0 max-w-full flex">
         <div className="w-screen max-w-2xl transform transition ease-in-out duration-300">
           <div className="h-full min-h-0 flex flex-col bg-white shadow-xl">
-            <div className="px-4 py-6 sm:px-6 border-b border-gray-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+            <div className="px-4 py-3 sm:px-6 border-b border-gray-200 flex items-center justify-between">
+              <h2 className="min-w-0 text-xl font-bold text-gray-900">{title}</h2>
               <button
                 type="button"
-                className="rounded-md text-gray-400 hover:text-gray-500 focus:outline-none"
+                className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                 onClick={onClose}
               >
                 <span className="sr-only">Cerrar panel</span>

@@ -295,10 +295,13 @@ const ProviderSetupChecklist: React.FC<{
   className?: string;
   /** El estado ya cargado por quien la monta (el panel lo comparte para decidir el orden). Sin él, lo pide ella. */
   setup?: ReturnType<typeof useProviderSetupStatus>;
+  /** En su propia pantalla no se puede cerrar: quedaría vacía. */
+  dismissible?: boolean;
 }> = ({
   onNavigate,
   className = '',
   setup,
+  dismissible = true,
 }) => {
   const own = useProviderSetupStatus({ enabled: !setup });
   const { status, loading, error, refresh } = setup ?? own;
@@ -368,7 +371,7 @@ const ProviderSetupChecklist: React.FC<{
   const headline = HEADLINE_STYLE[summary.headline.tone];
 
   if (summary.allRequiredDone) {
-    if (dismissed) return null;
+    if (dismissible && dismissed) return null;
     return (
       <section aria-labelledby="provider-setup-title" className={`rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-6 ${className}`}>
         <div className="flex items-start gap-3">
@@ -379,6 +382,7 @@ const ProviderSetupChecklist: React.FC<{
             <h2 id="provider-setup-title" className={`text-lg font-bold ${headline.title}`}>{summary.headline.title}</h2>
             <p className="mt-0.5 text-sm text-emerald-900">{summary.headline.detail}</p>
           </div>
+          {dismissible && (
           <button
             type="button"
             onClick={() => {
@@ -390,6 +394,7 @@ const ProviderSetupChecklist: React.FC<{
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
+          )}
         </div>
         {summary.share.show && <ShareLink providerId={status.provider_id} onMarketing={() => onNavigate({ kind: 'marketing' })} />}
         {recommendedPending > 0 && (

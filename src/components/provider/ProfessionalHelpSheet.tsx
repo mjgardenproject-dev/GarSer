@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HelpCircle, Mail, MessageCircle, RotateCcw } from 'lucide-react';
+import { Mail, MessageCircle, RotateCcw } from 'lucide-react';
 import BottomSheet from '../common/BottomSheet';
 import { usePublicBillingTerms } from '../../hooks/usePublicBillingTerms';
 import { gardenersFaqs } from '../../config/billingCopy';
@@ -19,12 +19,12 @@ const PROFESSIONAL_FAQS = [
   },
   {
     question: '¿Cómo cambio mis precios o mi horario?',
-    answer: 'En «Mi perfil → Servicios» y en «Horario». Los cambios valen para las reservas nuevas; las ya hechas mantienen su precio.',
+    answer: 'Los precios, en «Mi negocio → Servicios y precios». El horario, en «Agenda → Mi horario». Los cambios valen para las reservas nuevas; las ya hechas mantienen su precio.',
   },
   {
     question: '¿Y si al llegar el trabajo no es como se reservó?',
     answer:
-      'En «Mis reservas» pulsa «El trabajo no es como se reservó» y propón otro precio, otra duración o las dos cosas. Puedes hacerlo desde 30 minutos antes de la hora hasta el fin previsto. El cliente tiene 1 hora para responder. Si no lo acepta, puedes hacer el trabajo por el precio inicial o marcharte sin penalización.',
+      'Abre el trabajo desde «Hoy» o «Agenda», pulsa «El trabajo no es como se reservó» y propón otro precio, otra duración o las dos cosas. Puedes hacerlo desde 30 minutos antes de la hora hasta el fin previsto. El cliente tiene 1 hora para responder. Si no lo acepta, puedes hacer el trabajo por el precio inicial o marcharte sin penalización.',
   },
   {
     question: '¿Qué pasa si tengo que cancelar un trabajo?',
@@ -33,7 +33,7 @@ const PROFESSIONAL_FAQS = [
   },
   {
     question: '¿Necesito carnet de aplicador?',
-    answer: 'Solo para tratamientos fitosanitarios químicos y para el herbicida del desbroce. Súbelo en «Mi perfil»: GarSer lo revisa y te avisa.',
+    answer: 'Solo para tratamientos fitosanitarios químicos y para el herbicida del desbroce. Súbelo en «Mi negocio → Perfil y carnet»: GarSer lo revisa y te avisa.',
   },
 ];
 
@@ -99,16 +99,5 @@ const ProfessionalHelpSheet: React.FC<Props> = ({ open, onClose }) => {
     </BottomSheet>
   );
 };
-
-/** Botón «Ayuda» para la cabecera de los paneles. */
-export const HelpButton: React.FC<{ onClick: () => void; className?: string }> = ({ onClick, className = '' }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 [touch-action:manipulation] ${className}`}
-  >
-    <HelpCircle className="h-4 w-4" aria-hidden="true" /> Ayuda
-  </button>
-);
 
 export default ProfessionalHelpSheet;

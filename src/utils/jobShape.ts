@@ -61,3 +61,9 @@ export function describeJobShape(shape: JobShapeLike): { when: string; team: str
     multiDay,
   };
 }
+
+/** Último día y horas de trabajo de una fila de `bookings` (solo trabajos de equipo o de varios días). */
+export const teamShape = (row: object): { endDate: string | null; labour: number | null } => {
+  const r = row as { end_date?: string | null; labour_hours?: number | null };
+  return { endDate: r.end_date || null, labour: r.labour_hours ?? null };
+};

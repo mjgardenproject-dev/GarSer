@@ -23,6 +23,7 @@ import { useAccount } from './contexts/AccountContext';
 import { useProviderMode } from './hooks/useProviderMode';
 import ProviderModeNotice from './components/provider/ProviderModeNotice';
 import { professionalHome } from './utils/professionalHome';
+import { legacyProviderPath } from './utils/providerPaths';
 import { hasWizardResume } from './utils/bookingResumeStorage';
 import { applicantRedirect } from './utils/applicantRedirect';
 import { invitationPath, readPendingInvitation } from './lib/pendingInvitation';
@@ -58,8 +59,14 @@ const RoleMonitor = lazy(() => import('./components/admin/RoleMonitor'));
 const IncidentsManagement = lazy(() => import('./pages/admin/IncidentsManagement'));
 
 // Zona de jardinero
-const GardenerDashboard = lazy(() => import('./components/gardener/GardenerDashboard'));
-const GardenerBookings = lazy(() => import('./components/gardener/GardenerBookings'));
+// Pantalla de una solicitud y de un trabajo (menú único para profesionales, 2026-12-27).
+const RequestPage = lazy(() => import('./pages/trabajos/RequestPage'));
+const RequestsPage = lazy(() => import('./components/gardener/BookingRequestsManager'));
+const TodayPage = lazy(() => import('./pages/profesional/TodayPage'));
+const AgendaPage = lazy(() => import('./pages/profesional/AgendaPage'));
+const SchedulePage = lazy(() => import('./pages/profesional/SchedulePage'));
+const BusinessRoutes = lazy(() => import('./pages/profesional/BusinessRoutes'));
+const JobPage = lazy(() => import('./pages/trabajos/JobPage'));
 const GardenerApplicationWizard = lazy(() => import('./components/gardener/GardenerApplicationWizard'));
 // Cuestionario «Activa tu cuenta» del profesional (2026-11-11).
 const ActivationWizardPage = lazy(() => import('./pages/activacion/ActivationWizardPage'));
@@ -69,11 +76,7 @@ const CompanyApplicationPage = lazy(() => import('./pages/empresa/CompanyApplica
 const CompanyStatusPage = lazy(() => import('./pages/empresa/CompanyStatusPage'));
 const CompanyHomePage = lazy(() => import('./pages/empresa/CompanyHomePage'));
 // GarSer Empresas (F3.3): configuración de la empresa, invitación y panel del empleado.
-const CompanyConfigPage = lazy(() => import('./pages/empresa/CompanyConfigPage'));
-const CompanyReviewsPage = lazy(() => import('./pages/empresa/CompanyReviewsPage'));
-const CompanyRequestsPage = lazy(() => import('./pages/empresa/CompanyRequestsPage'));
 // GarSer Empresas (F5.1): horarios del equipo.
-const CompanySchedulePage = lazy(() => import('./pages/empresa/CompanySchedulePage'));
 const CompanyMemberSchedulePage = lazy(() => import('./pages/empresa/CompanyMemberSchedulePage'));
 const EmployeeSchedulePage = lazy(() => import('./pages/empleado/EmployeeSchedulePage'));
 const InvitationAcceptPage = lazy(() => import('./pages/empleado/InvitationAcceptPage'));
@@ -259,6 +262,13 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
     );
   }
 
+  const movedPath = isGardenerAccount && applicationStatus === 'active' ? legacyProviderPath(location.pathname, location.search) : null;
+  const movedPage = movedPath ? <Navigate to={movedPath} replace /> : null;
+
+  // Pantallas del trabajo del profesional: solo con la cuenta aprobada. El resto, a su inicio.
+  const professionalOnly = (page: JSX.Element) =>
+    isGardenerAccount && applicationStatus === 'active' ? page : <Navigate to="/dashboard" replace />;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <ScrollToTop />
@@ -362,6 +372,8 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
                   return <Navigate to="/mi-trabajo" replace />;
                 }
 
+                if (movedPage) return movedPage;
+
                 const gardenerIntent = isGardenerAccount || (applicationStatus === 'pending' || applicationStatus === 'active' || applicationStatus === 'denied');
 
                 if (gardenerIntent) {
@@ -383,7 +395,7 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
                   if (home === 'individual') {
                     return (
                       <ErrorBoundary fallbackTitle="Algo ha fallado en el panel" fallbackMessage="Estamos trabajando para solucionarlo.">
-                        <GardenerDashboard />
+                        <TodayPage />
                       </ErrorBoundary>
                     );
                   }
@@ -524,13 +536,18 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
                       </div>
                     );
                   }
-                  return <GardenerBookings />;
+                  return <AgendaPage />;
                 }
                 return <BookingsList />;
               })()}
             </ProtectedRoute>
           } 
         />
+        <Route path="/solicitudes" element={<ProtectedRoute>{professionalOnly(<RequestsPage />)}</ProtectedRoute>} />
+        <Route path="/mi-horario" element={<ProtectedRoute>{professionalOnly(<SchedulePage />)}</ProtectedRoute>} />
+        <Route path="/mi-negocio/*" element={<ProtectedRoute>{professionalOnly(<BusinessRoutes />)}</ProtectedRoute>} />
+        <Route path="/solicitudes/:id" element={<ProtectedRoute>{professionalOnly(<RequestPage />)}</ProtectedRoute>} />
+        <Route path="/trabajos/:id" element={<ProtectedRoute>{professionalOnly(<JobPage />)}</ProtectedRoute>} />
         <Route 
           path="/chat" 
           element={
@@ -553,13 +570,13 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
             </AdminRoute>
           } 
         />
-        <Route path="/empresa" element={<ProtectedRoute><CompanyHomePage /></ProtectedRoute>} />
+        <Route path="/empresa" element={<ProtectedRoute>{movedPage ?? <CompanyHomePage />}</ProtectedRoute>} />
+        {/* Direcciones de antes del menú único: salen en correos y avisos ya enviados. */}
+        {['solicitudes', 'configuracion', 'resenas', 'horario'].map((path) => (
+          <Route key={path} path={`/empresa/${path}`} element={<ProtectedRoute>{professionalOnly(movedPage ?? <CompanyHomePage />)}</ProtectedRoute>} />
+        ))}
         <Route path="/empresa/solicitud" element={<ProtectedRoute><CompanyApplicationPage /></ProtectedRoute>} />
         <Route path="/empresa/estado" element={<ProtectedRoute><CompanyStatusPage /></ProtectedRoute>} />
-        <Route path="/empresa/configuracion" element={<ProtectedRoute><CompanyConfigPage /></ProtectedRoute>} />
-        <Route path="/empresa/resenas" element={<ProtectedRoute><CompanyReviewsPage /></ProtectedRoute>} />
-        <Route path="/empresa/solicitudes" element={<ProtectedRoute><CompanyRequestsPage /></ProtectedRoute>} />
-        <Route path="/empresa/horario" element={<ProtectedRoute><CompanySchedulePage /></ProtectedRoute>} />
         <Route path="/empresa/equipo/:memberId/horario" element={<ProtectedRoute><CompanyMemberSchedulePage /></ProtectedRoute>} />
         <Route path="/mi-trabajo/horario" element={<ProtectedRoute><EmployeeSchedulePage /></ProtectedRoute>} />
         {/* Pública a propósito: quien recibe la invitación puede no tener cuenta todavía. */}

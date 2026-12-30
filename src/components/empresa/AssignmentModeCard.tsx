@@ -56,7 +56,7 @@ const AssignmentModeCard: React.FC<{ mode: Mode; onChanged: () => void }> = ({ m
               disabled={saving !== null}
               onClick={() => void choose(o.value)}
               className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors disabled:opacity-60 ${
-                active ? 'border-emerald-600 bg-emerald-50' : 'border-gray-200 bg-white hover:bg-gray-50'
+                active ? 'border-emerald-700 bg-emerald-50' : 'border-gray-200 bg-white hover:bg-gray-50'
               }`}
             >
               <span className={`mt-0.5 shrink-0 ${active ? 'text-emerald-700' : 'text-gray-400'}`}>

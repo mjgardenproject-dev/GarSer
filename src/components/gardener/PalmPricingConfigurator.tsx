@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AlertCircle, Info, Trash2 } from 'lucide-react';
+import { AlertCircle, Trash2 } from 'lucide-react';
 import { PalmPricingConfig, PalmSpecies, PalmCondition } from '../../types';
 import { UnifiedNumericInput } from './UnifiedNumericInput';
+import PricingIntro from './PricingIntro';
+import SurchargesSection from './SurchargesSection';
 import { useManualSave, ManualSaveResult } from '../../hooks/useManualSave';
 import { getPricingMethod } from '../../utils/hourlyPricing';
 import { PALM_SPECIES_HEIGHT_BANDS } from '../../domain/speciesBusinessRules';
@@ -70,7 +72,6 @@ interface Props {
 }
 
 const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChange, onSave, registerSave, onDirtyChange }) => {
-  const [showGlobalInfo, setShowGlobalInfo] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   // Clear global error when validation errors are resolved
@@ -306,7 +307,7 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
 
   const renderCell = (species: PalmSpecies, height: PalmHeight) => {
      const speciesHeights = config.height_prices[species];
-     const value = speciesHeights?.[height] ?? 0;
+     const value = speciesHeights?.[height];
      const hasError = validationErrors.includes(`${species}-${height}`);
      return (
         <div className="w-full">
@@ -327,87 +328,39 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
 
   return (
     <div className="space-y-8">
-      
-      {/* 1. Header with Info */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-        <div className="flex items-center justify-between w-full mb-4">
-            <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-gray-900 text-lg flex items-center gap-2">
-                    Configuración de tarifas de Poda de palmeras (IVA incluido)
-                </h3>
-                <div className="relative">
-                    <button 
-                        type="button"
-                        onClick={() => setShowGlobalInfo(!showGlobalInfo)}
-                        className="text-gray-400 hover:text-blue-500 transition-colors"
-                    >
-                        <Info className="w-5 h-5" />
-                    </button>
-                    {/* Info Tooltip/Popover */}
-                    {showGlobalInfo && (
-                        <>
-                            <div className="fixed inset-0 z-40 bg-black/20 md:hidden" onClick={() => setShowGlobalInfo(false)} />
-                            <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[90vw] max-w-xs p-6 bg-white rounded-xl shadow-xl border border-gray-100 text-sm text-gray-600 md:absolute md:top-8 md:left-0 md:translate-x-0 md:translate-y-0 md:w-64 md:p-4 md:shadow-lg md:border-blue-100 md:rounded-lg">
-                                <ul className="list-disc pl-4 space-y-2">
-                                    <li>Los precios mostrados son <strong>base por palmera</strong>.</li>
-                                    <li>Los precios <strong>no incluyen la retirada de restos</strong>.</li>
-                                    <li>El <strong>IVA está incluido</strong> en todos los precios.</li>
-                                </ul>
-                            </div>
-                        </>
-                    )}
-                </div>
-            </div>
-        </div>
-      </div>
-
-      <div className="mb-8">
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Precio mínimo</h4>
-        <div className="flex items-center justify-between">
-          <div className="pr-2">
-            <span className="text-sm font-medium text-gray-900 block">Importe mínimo del servicio</span>
-            <p className="text-xs text-gray-500 mt-1">Se aplica al final del cálculo del precio.</p>
-          </div>
-          <div className="w-full max-w-[7.5rem] shrink-0">
-            <UnifiedNumericInput
-              value={config.minimum_price}
-              autoSelect
-              onChange={(val) => onChange({ ...config, minimum_price: val })}
-              hasError={validationErrors.includes('minimum_price')}
-            />
-          </div>
-        </div>
-      </div>
-
-      <hr className="border-gray-200 my-8" />
+      <PricingIntro>
+        <li>Los precios mostrados son <strong>base por palmera</strong>.</li>
+        <li>Los precios <strong>no incluyen la retirada de restos</strong>.</li>
+        <li>El <strong>IVA está incluido</strong> en todos los precios.</li>
+      </PricingIntro>
 
       <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-8">
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4">Método de Cobro</h4>
+        <h4 className="text-lg font-bold text-gray-900 mb-4">¿Cómo quieres cobrar?</h4>
         <div className="grid grid-cols-2 gap-4">
           <button
             type="button"
             onClick={() => onChange({ ...config, pricing_method: 'per_quantity' })}
             className={`p-3 rounded-lg border-2 text-sm font-semibold transition-all ${
               config.pricing_method === 'per_quantity'
-                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
             }`}
           >
-            Por Cantidad (€/ud)
+            Por cantidad (€/ud)
           </button>
           <button
             type="button"
             onClick={() => onChange({ ...config, pricing_method: 'per_hour' })}
             className={`p-3 rounded-lg border-2 text-sm font-semibold transition-all ${
               config.pricing_method === 'per_hour'
-                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
             }`}
           >
-            Por Hora (€/h)
+            Por hora (€/h)
           </button>
         </div>
-        <p className="text-xs text-gray-500 mt-3">
+        <p className="text-sm text-gray-600 mt-3">
           {config.pricing_method === 'per_hour'
             ? 'El precio base de poda se calcula mediante rendimiento por especie/altura y tu tarifa horaria.'
             : 'El precio base se calcula con tus tarifas fijas por especie y altura.'}
@@ -417,12 +370,11 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
       {config.pricing_method === 'per_hour' && (
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-3">
-            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Precio por hora</h4>
-            <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-full uppercase">Económico</span>
+            <h4 className="text-lg font-bold text-gray-900">Precio por hora</h4>
           </div>
           <div className="grid grid-cols-1 gap-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">precioPorHora (€/h)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Precio por hora (€/h)</label>
               <div className="w-full sm:w-[7.5rem]">
                 <UnifiedNumericInput
                   value={config.precioPorHora}
@@ -432,17 +384,118 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
                   hasError={validationErrors.includes('precioPorHora')}
                 />
               </div>
-              <p className="text-[10px] text-gray-500 mt-1">Tarifa económica aplicada al tiempo estimado según el rendimiento configurado.</p>
+              <p className="text-sm text-gray-600 mt-1">Tarifa económica aplicada al tiempo estimado según el rendimiento configurado.</p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Velocidad de trabajo (Obligatorio) */}
+
+      <div className="space-y-8">
+            {/* Tabla de Especies */}
+            <div>
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-lg font-bold text-gray-900">
+                        {config.pricing_method === 'per_hour' ? 'Especies de palmeras activas' : 'Especies de palmeras'}
+                      </h4>
+                      <span className="flex items-center gap-1 text-sm bg-red-100 text-red-700 px-2 py-0.5 rounded border border-red-200 font-semibold">
+                          <AlertCircle className="w-3 h-3" />
+                          Solo profesionales
+                      </span>
+                    </div>
+                </div>
+                <p className="text-sm text-gray-600 italic">
+                    Son palmeras que normalmente requieren trepa o medios especiales. Solo para jardineros especializados.
+                </p>
+                
+                {/* Selector para añadir especie */}
+                <div className="mt-2 flex items-center gap-2">
+                    <div className="relative inline-block w-full sm:w-64">
+                        <select
+                            className="w-full h-10 pl-3 pr-8 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"
+                            onChange={(e) => {
+                                if (e.target.value) {
+                                    addSpecies(e.target.value as PalmSpecies);
+                                    e.target.value = ''; // Reset select
+                                }
+                            }}
+                            defaultValue=""
+                        >
+                            <option value="" disabled>Añadir especie...</option>
+                            {availablePalms.map(s => (
+                                <option key={s} value={s}>{s}</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+              </div>
+              
+              <div className="-mx-1 rounded-xl border border-slate-200 bg-white shadow-sm md:mx-0 md:border md:rounded-xl md:overflow-hidden md:shadow-sm md:bg-white">
+                {/* Content */}
+                {activePalms.length > 0 ? (
+                    <div className="divide-y divide-slate-100">
+                        {activePalms.map((species) => {
+                          const speciesRanges = SPECIES_RANGES[species] || [];
+                          return (
+                            <div key={species} className="pt-3 pb-2 md:p-4 hover:bg-gray-50 transition-colors">
+                              <div className="flex flex-col md:gap-4">
+                                
+                                {/* Species Name Row */}
+                                <div className="flex justify-between items-center mb-3 px-4 md:mb-0 md:px-0">
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-gray-800 text-sm md:text-sm md:font-medium md:text-gray-700">{species}</span>
+                                        {species === 'Roystonea regia' && (
+                                            <span className="text-sm text-amber-600 mt-0.5">
+                                                Especie de tronco liso (prohibido uso de espuelas). Su precio suele calcularse en base al alquiler de plataforma elevadora.
+                                            </span>
+                                        )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeSpecies(species)}
+                                      className="text-red-500 p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
+                                      title="Eliminar especie"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </div>
+
+                                {config.pricing_method === 'per_quantity' && (
+                                  <div className={`grid grid-cols-1 ${speciesRanges.length === 2 ? 'md:grid-cols-2' : speciesRanges.length === 3 ? 'md:grid-cols-3' : speciesRanges.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-1'} gap-3 px-3 pb-3 border-t border-slate-100 pt-3 md:pt-0 md:gap-4 md:px-0 md:pb-0 md:border-t-0`}>
+                                      {speciesRanges.map((range, idx) => (
+                                          <div key={range} className={`space-y-1 md:space-y-2 ${idx < speciesRanges.length - 1 ? 'md:border-r md:border-gray-200 md:pr-2' : ''} flex flex-row items-center justify-between md:block`}>
+                                              <label className="block shrink-0 pr-3 md:pr-0 text-sm leading-tight text-left md:text-center font-medium text-gray-600">
+                                                <span className="block">{range}m</span>
+                                                <span className="block text-sm text-gray-600">€/palmera</span>
+                                              </label>
+                                              <div className="w-[7.5rem] shrink-0 md:w-full">
+                                                  {renderCell(species, range)}
+                                              </div>
+                                          </div>
+                                      ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                ) : (
+                    <div className="p-8 text-center text-gray-500 bg-gray-50">
+                        <p className="mb-2 font-medium">No hay especies de palmeras seleccionadas.</p>
+                        <p className="text-sm">Usa el desplegable de arriba para añadir una.</p>
+                    </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Velocidad de trabajo</h4>
-          <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded-full uppercase">Obligatorio</span>
+          <h4 className="text-lg font-bold text-gray-900">Velocidad de trabajo</h4>
         </div>
         
         <div className="space-y-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
@@ -488,7 +541,7 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
                 {(!config.selected_species || config.selected_species.length === 0) && (
                   <tr>
                     <td colSpan={10} className="p-4 text-center text-gray-500 italic text-xs">
-                      Selecciona especies abajo para configurar su velocidad de trabajo
+                      Añade especies arriba para configurar su velocidad de trabajo
                     </td>
                   </tr>
                 )}
@@ -507,7 +560,7 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
                   if (!isSupported) return null;
                   return (
                     <div key={range} className="flex items-center justify-between gap-3">
-                      <span className="min-w-0 text-xs text-gray-600">{range}m</span>
+                      <span className="min-w-0 text-sm text-gray-600">{range}m</span>
                       <div className="w-full max-w-[7.5rem] shrink-0">
                         <UnifiedNumericInput
                           value={config.yield_units_per_hour?.[species]?.[range]}
@@ -528,152 +581,61 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
               </div>
             ))}
             {(!config.selected_species || config.selected_species.length === 0) && (
-              <div className="p-4 text-center text-gray-500 italic text-xs border border-gray-200 rounded-lg">
-                Selecciona especies abajo para configurar su velocidad de trabajo
+              <div className="p-4 text-center text-gray-600 italic text-sm border border-gray-200 rounded-lg">
+                Añade especies arriba para configurar su velocidad de trabajo
               </div>
             )}
           </div>
 
-          <p className="text-xs text-gray-500 mt-2 italic">
+          <p className="text-sm text-gray-600 mt-2 italic">
               Indica cuántas unidades de cada tipo puedes podar en una hora. Este valor se utiliza para calcular la duración estimada del servicio y gestionar tu calendario.
             </p>
           </div>
         </div>
 
-      <hr className="border-gray-200 my-8" />
-
-      {/* 1. Precios Base por Especie y Altura */}
-      <div className="space-y-8">
-            {/* Tabla de Especies */}
-            <div>
-              <div className="flex flex-col gap-1 mb-4">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
-                        {config.pricing_method === 'per_hour' ? 'Especies de palmeras activas' : 'Especies de palmeras (Precio Fijo)'}
-                      </h4>
-                      <span className="flex items-center gap-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded border border-red-200 font-semibold">
-                          <AlertCircle className="w-3 h-3" />
-                          Solo profesionales
-                      </span>
-                    </div>
-                </div>
-                <p className="text-sm text-gray-500 italic">
-                    Son palmeras que normalmente requieren trepa o medios especiales. Solo para jardineros especializados.
-                </p>
-                
-                {/* Selector para añadir especie */}
-                <div className="mt-2 flex items-center gap-2">
-                    <div className="relative inline-block w-full sm:w-64">
-                        <select
-                            className="w-full h-10 pl-3 pr-8 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"
-                            onChange={(e) => {
-                                if (e.target.value) {
-                                    addSpecies(e.target.value as PalmSpecies);
-                                    e.target.value = ''; // Reset select
-                                }
-                            }}
-                            defaultValue=""
-                        >
-                            <option value="" disabled>Añadir especie...</option>
-                            {availablePalms.map(s => (
-                                <option key={s} value={s}>{s}</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-              </div>
-              
-              <div className="-mx-1 rounded-xl border border-slate-200 bg-white shadow-sm md:mx-0 md:border md:rounded-xl md:overflow-hidden md:shadow-sm md:bg-white">
-                {/* Content */}
-                {activePalms.length > 0 ? (
-                    <div className="divide-y divide-slate-100">
-                        {activePalms.map((species) => {
-                          const speciesRanges = SPECIES_RANGES[species] || [];
-                          return (
-                            <div key={species} className="pt-3 pb-2 md:p-4 hover:bg-gray-50 transition-colors">
-                              <div className="flex flex-col md:gap-4">
-                                
-                                {/* Species Name Row */}
-                                <div className="flex justify-between items-center mb-3 px-4 md:mb-0 md:px-0">
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-gray-800 text-sm md:text-sm md:font-medium md:text-gray-700">{species}</span>
-                                        {species === 'Roystonea regia' && (
-                                            <span className="text-xs text-amber-600 mt-0.5">
-                                                Especie de tronco liso (prohibido uso de espuelas). Su precio suele calcularse en base al alquiler de plataforma elevadora.
-                                            </span>
-                                        )}
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() => removeSpecies(species)}
-                                      className="text-red-500 p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-                                      title="Eliminar especie"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                    </button>
-                                </div>
-
-                                {config.pricing_method === 'per_quantity' && (
-                                  <div className={`grid grid-cols-1 ${speciesRanges.length === 2 ? 'md:grid-cols-2' : speciesRanges.length === 3 ? 'md:grid-cols-3' : speciesRanges.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-1'} gap-3 px-3 pb-3 border-t border-slate-100 pt-3 md:pt-0 md:gap-4 md:px-0 md:pb-0 md:border-t-0`}>
-                                      {speciesRanges.map((range, idx) => (
-                                          <div key={range} className={`space-y-1 md:space-y-2 ${idx < speciesRanges.length - 1 ? 'md:border-r md:border-gray-200 md:pr-2' : ''} flex flex-row items-center justify-between md:block`}>
-                                              <label className="block text-[13px] leading-[1.15] text-left md:text-center font-medium text-gray-500">
-                                                <span className="block">{range}m</span>
-                                                <span className="block text-[11px] text-gray-400">€/palmera</span>
-                                              </label>
-                                              <div className="w-full min-w-[7.5rem]">
-                                                  {renderCell(species, range)}
-                                              </div>
-                                          </div>
-                                      ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                    </div>
-                ) : (
-                    <div className="p-8 text-center text-gray-500 bg-gray-50">
-                        <p className="mb-2 font-medium">No hay especies de palmeras seleccionadas.</p>
-                        <p className="text-sm">Usa el desplegable de arriba para añadir una.</p>
-                    </div>
-                )}
-              </div>
-            </div>
+      <div className="mb-8">
+        <h4 className="text-lg font-bold text-gray-900 mb-3">Precio mínimo</h4>
+        <div className="flex items-center justify-between">
+          <div className="pr-2">
+            <span className="text-sm font-medium text-gray-900 block">Importe mínimo del servicio</span>
+            <p className="text-sm text-gray-600 mt-1">Se aplica al final del cálculo del precio.</p>
           </div>
-          <hr className="border-gray-200 my-8" />
+          <div className="w-full max-w-[7.5rem] shrink-0">
+            <UnifiedNumericInput
+              value={config.minimum_price}
+              autoSelect
+              onChange={(val) => onChange({ ...config, minimum_price: val })}
+              hasError={validationErrors.includes('minimum_price')}
+            />
+          </div>
+        </div>
+      </div>
 
+      <SurchargesSection
+        values={[config.condition_surcharges.descuidado, config.condition_surcharges.muy_descuidado, config.access_difficulty, config.phytosanitary, config.trunk_finish, config.waste_removal.percentage]}
+        missing={validationErrors.filter((id) => ['surcharge-descuidado', 'surcharge-muy_descuidado', 'waste-percentage'].includes(id)).length}
+      >
       <div className="space-y-8">
         {/* 2. Suplementos por Estado */}
         <div>
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">
+          <h4 className="text-lg font-bold text-gray-900 mb-3">
              Suplementos por estado
           </h4>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 group relative">
+              <div className="min-w-0 pr-3">
                 <span className="text-sm font-medium text-gray-900 block">Normal</span>
-                <Info className="w-4 h-4 text-gray-400 cursor-help group-hover:text-blue-500 transition-colors" />
-                <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2 w-[250px] sm:w-64 p-2 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 text-left sm:text-center pointer-events-none">
-                  Palmera con mantenimiento regular. Presenta hojas secas habituales pero no acumulación. Es una poda estándar que no requiere tiempo ni esfuerzo adicional.
-                  <div className="absolute -bottom-1 left-12 sm:left-1/2 sm:-translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
-                </div>
+                <p className="mt-1 text-sm text-gray-600">Hojas secas habituales. Poda normal, sin más esfuerzo.</p>
               </div>
-              <span className="text-sm font-medium text-green-600 bg-green-50 px-3 py-1 rounded-full">Sin recargo</span>
+              <span className="shrink-0 text-sm font-medium text-green-700 bg-green-50 px-3 py-1 rounded-full">Sin recargo</span>
             </div>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 group relative">
+              <div className="min-w-0 pr-3">
                 <span className="text-sm font-medium text-gray-900 block">Descuidado</span>
-                <Info className="w-4 h-4 text-gray-400 cursor-help group-hover:text-blue-500 transition-colors" />
-                <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2 w-[250px] sm:w-64 p-2 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 text-left sm:text-center pointer-events-none">
-                  Palmera con una falda (acumulación de hojas secas) de tamaño moderado. Implica una dificultad técnica y un tiempo de ejecución superiores a la poda estándar.
-                  <div className="absolute -bottom-1 left-12 sm:left-1/2 sm:-translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
-                </div>
+                <p className="mt-1 text-sm text-gray-600">Falda de hojas secas moderada: más trabajo y más tiempo.</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-gray-400 text-sm font-medium">+</span>
+                <span className="text-gray-600 text-sm font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
                     value={config.condition_surcharges['descuidado']}
@@ -691,16 +653,12 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 group relative">
+              <div className="min-w-0 pr-3">
                 <span className="text-sm font-medium text-gray-900 block">Muy descuidado</span>
-                <Info className="w-4 h-4 text-gray-400 cursor-help group-hover:text-blue-500 transition-colors" />
-                <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2 w-[250px] sm:w-64 p-2 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 text-left sm:text-center pointer-events-none">
-                  Palmera en estado de abandono notable. Presenta una falda grande y densa. Exige al podador el nivel máximo de esfuerzo y tiempo para su limpieza y preparación.
-                  <div className="absolute -bottom-1 left-12 sm:left-1/2 sm:-translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
-                </div>
+                <p className="mt-1 text-sm text-gray-600">Abandonada, con una falda grande y densa: el máximo esfuerzo.</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-gray-400 text-sm font-medium">+</span>
+                <span className="text-gray-600 text-sm font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
                     value={config.condition_surcharges['muy_descuidado']}
@@ -722,17 +680,17 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
 
         {/* 3. Suplementos Adicionales */}
         <div>
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">
+          <h4 className="text-lg font-bold text-gray-900 mb-3">
              Suplementos adicionales
           </h4>
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 pr-4">
                 <span className="block text-sm font-medium text-gray-900">Dificultad de acceso</span>
-                <span className="text-xs text-gray-500">Recargo por acceso bloqueado o uso necesario de grúa.</span>
+                <span className="text-sm text-gray-600">Recargo por acceso bloqueado o uso necesario de grúa.</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-gray-400 text-sm font-medium">+</span>
+                <span className="text-gray-600 text-sm font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
                     value={config.access_difficulty}
@@ -747,10 +705,10 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 pr-4">
                 <span className="block text-sm font-medium text-gray-900">Tratamiento fitosanitario</span>
-                <span className="text-xs text-gray-500">Precio fijo por palmera (ej. contra Picudo Rojo).</span>
+                <span className="text-sm text-gray-600">Precio fijo por palmera (ej. contra Picudo Rojo).</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-gray-400 text-sm font-medium">+</span>
+                <span className="text-gray-600 text-sm font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
                     value={config.phytosanitary}
@@ -765,10 +723,10 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 pr-4">
                 <span className="block text-sm font-medium text-gray-900">Acabado de tronco</span>
-                <span className="text-xs text-gray-500">Incremento porcentual sobre el valor actual por cepillado o acabado estético.</span>
+                <span className="text-sm text-gray-600">Incremento porcentual sobre el valor actual por cepillado o acabado estético.</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-gray-400 text-sm font-medium">+</span>
+                <span className="text-gray-600 text-sm font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
                     value={config.trunk_finish}
@@ -784,17 +742,17 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
 
         {/* 4. Retirada de Restos */}
         <div>
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Gestión de Residuos</h4>
+          <h4 className="text-lg font-bold text-gray-900 mb-3">Gestión de Residuos</h4>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="pr-4">
                 <span className="text-sm font-medium text-gray-900 block">Recargo por retirada</span>
-                <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                <p className="text-sm text-gray-600 mt-1 leading-relaxed">
                   Solo se cobrará al cliente si selecciona la opción de retirada de restos.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-gray-400 text-sm font-medium">+</span>
+                <span className="text-gray-600 text-sm font-medium">+</span>
                 <div className="w-[6.5rem]">
                   <UnifiedNumericInput
                     value={config.waste_removal.percentage}
@@ -820,13 +778,12 @@ const PalmPricingConfigurator: React.FC<Props> = ({ value, initialConfig, onChan
           </div>
         </div>
       </div>
+      </SurchargesSection>
 
-      {/* 6. Resumen Informativo Final */}
-      <div className="mt-6 pt-4 border-t border-gray-100 text-xs text-gray-500 text-center">
+      <div className="mt-6 pt-4 border-t border-gray-100 text-sm text-gray-600 text-center">
         <p>Estas tarifas se usan como base para generar presupuestos automáticos en la plataforma.</p>
         <p>Pueden ajustarse posteriormente en cada servicio individual.</p>
       </div>
-
     </div>
   );
 };

@@ -217,7 +217,8 @@ async function normalizeAuthorityError(error: unknown) {
   const isNetworkError = typeof status !== 'number';
   const safeMessage = isServerError || isNetworkError
     ? 'El servicio de presupuestos no está disponible ahora mismo. Espera unos segundos y vuelve a intentarlo.'
-    : (backendMessage
+    // El servidor aún nombra el menú antiguo: aquí se dice dónde está ahora.
+    : (backendMessage.replace('Mi perfil → Servicios', 'Mi negocio → Servicios y precios')
         || (typeof candidate?.message === 'string' && candidate.message.trim()
           ? candidate.message.trim()
           : 'No se pudo revalidar el presupuesto con el backend.'));

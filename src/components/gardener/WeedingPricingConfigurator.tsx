@@ -1,7 +1,9 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { UnifiedNumericInput } from './UnifiedNumericInput';
+import PricingIntro from './PricingIntro';
+import SurchargesSection from './SurchargesSection';
 import { useManualSave, ManualSaveResult } from '../../hooks/useManualSave';
-import { AlertTriangle, Info } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { WeedingPricingConfig } from '../../types';
 
 const getVal = (v: any) => (v === undefined || v === null || v === '') ? ('' as any) : Number(v);
@@ -59,7 +61,6 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
   // el precio de herbicida sin carnet y el motor lo cobraba igual.
   const isLicenseActive = licenseStatus === 'approved';
 
-  const [showGlobalInfo, setShowGlobalInfo] = useState(false);
 
   const config = useMemo((): WeedingPricingConfig => {
     if (!value) return { ...EMPTY_CONFIG };
@@ -151,7 +152,7 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
-  const renderEuroInput = (id: string, valueNum: number, onValueChange: (num: number) => void) => {
+  const renderEuroInput = (id: string, valueNum: number | undefined, onValueChange: (num: number) => void) => {
     return (
       <UnifiedNumericInput
         value={valueNum}
@@ -170,7 +171,7 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
   const renderPercentageInput = (id: string, valueNum: number, onValueChange: (num: number) => void) => {
     return (
       <div className="w-full max-w-[7.5rem] flex items-center gap-2 shrink-0">
-        <span className="text-gray-400 text-sm font-medium">+</span>
+        <span className="text-gray-600 text-sm font-medium">+</span>
         <UnifiedNumericInput
           value={valueNum}
           autoSelect
@@ -189,44 +190,58 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
 
   return (
     <div className="space-y-8">
-      {/* Header Info */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-2">
-        <div className="flex items-center justify-between w-full mb-4">
-            <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-gray-900 text-lg flex items-center gap-2">
-                    Configuración de tarifas de Desbroce de malas hierbas (IVA incluido)
-                </h3>
-                <div className="relative">
-                    <button 
-                        type="button"
-                        onClick={() => setShowGlobalInfo(!showGlobalInfo)}
-                        className="text-gray-400 hover:text-blue-500 transition-colors"
-                    >
-                        <Info className="w-5 h-5" />
-                    </button>
-                    {showGlobalInfo && (
-                        <>
-                            <div className="fixed inset-0 z-40 bg-black/20 md:hidden" onClick={() => setShowGlobalInfo(false)} />
-                            <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[90vw] max-w-xs p-6 bg-white rounded-xl shadow-xl border border-gray-100 text-sm text-gray-600 md:absolute md:top-8 md:left-0 md:translate-x-0 md:translate-y-0 md:w-64 md:p-4 md:shadow-lg md:border-blue-100 md:rounded-lg">
-                                <ul className="list-disc pl-4 space-y-2">
-                                    <li>El <strong>IVA está incluido</strong> en todos los precios mostrados.</li>
-                                    <li>El precio base se aplica por <strong>metro cuadrado (m²)</strong>.</li>
-                                    <li>Puedes activar el uso de herbicida si tienes la licencia correspondiente.</li>
-                                </ul>
-                            </div>
-                        </>
-                    )}
-                </div>
+      <PricingIntro>
+        <li>El <strong>IVA está incluido</strong> en todos los precios mostrados.</li>
+        <li>El precio base se aplica por <strong>metro cuadrado (m²)</strong>.</li>
+        <li>Puedes activar el uso de herbicida si tienes la licencia correspondiente.</li>
+      </PricingIntro>
+
+
+      <div className="space-y-4">
+            <h4 className="text-lg font-bold text-gray-900 mb-3">
+              Tarifa Base de Desbroce
+            </h4>
+            
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 pr-2">
+                <span className="text-sm font-medium text-gray-900 block">Precio desbroce (por m²)</span>
+                <p className="text-sm text-gray-600 mt-1">Dificultad Normal: Terreno regular, maleza ligera (&lt; 30cm) y sin obstáculos relevantes.</p>
+              </div>
+              <div className="w-full max-w-[7.5rem] shrink-0">
+                {renderEuroInput('precio_desbroce_m2', config.precio_desbroce_m2, (v) => updateConfig({ precio_desbroce_m2: v }))}
+              </div>
             </div>
+          </div>
+
+
+      <div className="mb-8">
+        <div className="flex items-center gap-2 mb-3">
+          <h4 className="text-lg font-bold text-gray-900">Velocidad de trabajo</h4>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Velocidad de trabajo (m²/h)</label>
+            <div className="w-full sm:w-[7.5rem]">
+              <UnifiedNumericInput
+                value={config.yield_m2_per_hour}
+                autoSelect
+                onChange={(val) => updateConfig({ yield_m2_per_hour: val })}
+                suffix="m²/h"
+                hasError={validationErrors.includes('yield_m2_per_hour')}
+              />
+            </div>
+            <p className="text-sm text-gray-600 mt-1">¿Cuántos m² puedes desbrozar en una hora?</p>
+          </div>
         </div>
       </div>
 
       <div className="mb-8">
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Precio mínimo</h4>
+        <h4 className="text-lg font-bold text-gray-900 mb-3">Precio mínimo</h4>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 pr-2">
             <span className="text-sm font-medium text-gray-900 block">Importe mínimo del servicio</span>
-            <p className="text-xs text-gray-500 mt-1">Se aplica al final del cálculo del precio.</p>
+            <p className="text-sm text-gray-600 mt-1">Se aplica al final del cálculo del precio.</p>
           </div>
           <div className="w-full max-w-[7.5rem] shrink-0">
             <UnifiedNumericInput
@@ -244,58 +259,12 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
         </div>
       </div>
 
-      <hr className="border-gray-200 my-8" />
 
-      {/* Velocidad de trabajo (Obligatorio) */}
-      <div className="mb-8">
-        <div className="flex items-center gap-2 mb-3">
-          <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Velocidad de trabajo</h4>
-          <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded-full uppercase">Obligatorio</span>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Velocidad de trabajo (m²/h)</label>
-            <div className="w-full sm:w-[7.5rem]">
-              <UnifiedNumericInput
-                value={config.yield_m2_per_hour}
-                autoSelect
-                onChange={(val) => updateConfig({ yield_m2_per_hour: val })}
-                suffix="m²/h"
-                hasError={validationErrors.includes('yield_m2_per_hour')}
-              />
-            </div>
-            <p className="text-[10px] text-gray-500 mt-1">¿Cuántos m² puedes desbrozar en una hora?</p>
-          </div>
-        </div>
-      </div>
-
-      <hr className="border-gray-200 my-8" />
-
-      {/* Base m² */}
-      <div className="space-y-4">
-            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">
-              Tarifa Base de Desbroce (Precio Fijo)
-            </h4>
-            
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 pr-2">
-                <span className="text-sm font-medium text-gray-900 block">Precio desbroce (por m²)</span>
-                <p className="text-xs text-gray-500 mt-1">Dificultad Normal: Terreno regular, maleza ligera (&lt; 30cm) y sin obstáculos relevantes.</p>
-              </div>
-              <div className="w-full max-w-[7.5rem] shrink-0">
-                {renderEuroInput('precio_desbroce_m2', config.precio_desbroce_m2 || 0, (v) => updateConfig({ precio_desbroce_m2: v }))}
-              </div>
-            </div>
-          </div>
-          <hr className="border-gray-200 my-8" />
-
-      {/* Herbicide Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Aplicación de Herbicida</h4>
-            <p className="text-xs text-gray-500 mt-1">Tratamiento para evitar rebrotes tras el desbroce.</p>
+            <h4 className="text-lg font-bold text-gray-900">Aplicación de Herbicida</h4>
+            <p className="text-sm text-gray-600 mt-1">Tratamiento para evitar rebrotes tras el desbroce.</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
             <button
@@ -319,6 +288,7 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
                 isHerbicideEnabled ? 'bg-green-600' : 'bg-gray-200'
               } ${!isHerbicideEnabled && !isLicenseActive ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
               role="switch"
+              aria-label="Aplicación de herbicida"
               aria-checked={isHerbicideEnabled}
               aria-disabled={!isHerbicideEnabled && !isLicenseActive}
             >
@@ -339,7 +309,7 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
               <p className="text-sm font-semibold text-amber-800">
                 {licenseStatus === 'expired' ? 'Tu licencia ha caducado' : 'Licencia fitosanitaria requerida'}
               </p>
-              <p className="text-xs text-amber-700 mt-1">
+              <p className="text-sm text-amber-700 mt-1">
                 {licenseStatus === 'expired'
                   ? 'No puedes activar el herbicida hasta que vuelvas a subir tu carnet y sea aprobado.'
                   : licenseStatus === 'pending'
@@ -350,7 +320,7 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={onGoToLicense}
-                  className="mt-2 text-xs font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-950"
+                  className="mt-2 text-sm font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-950"
                 >
                   {licenseStatus === 'expired' ? 'Renovar mi carnet' : 'Subir mi carnet ahora'}
                 </button>
@@ -366,27 +336,28 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
                 <span className="text-sm font-medium text-gray-900 block">Precio herbicida (por m²)</span>
               </div>
               <div className="w-full max-w-[7.5rem] shrink-0">
-                {renderEuroInput('precio_herbicida_m2', config.precio_herbicida_m2 || 0, (v) => updateConfig({ precio_herbicida_m2: v }))}
+                {renderEuroInput('precio_herbicida_m2', config.precio_herbicida_m2, (v) => updateConfig({ precio_herbicida_m2: v }))}
               </div>
             </div>
           </div>
         )}
       </div>
 
-      <hr className="border-gray-200 my-8" />
-      
-      {/* Surcharges Section */}
+      <SurchargesSection
+        values={[config.suplementos.dificultad_media, config.suplementos.dificultad_alta, config.suplementos.retirada_restos]}
+        missing={validationErrors.filter((id) => ['dificultad_media', 'dificultad_alta', 'retirada_restos'].includes(id)).length}
+      >
       <div>
-        <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Suplementos y Dificultad</h4>
-        <p className="text-xs text-gray-500 mt-1 mb-4">
-          Incrementos porcentuales aplicables al precio base del desbroce. La definicion oficial de cada nivel de dificultad es la que aparece junto a su configurador numerico.
+        <h4 className="text-lg font-bold text-gray-900">Suplementos y Dificultad</h4>
+        <p className="text-sm text-gray-600 mt-1 mb-4">
+          Se suman al precio base del desbroce.
         </p>
         
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="block text-sm font-medium text-gray-900">Dificultad Media</span>
-              <span className="text-xs text-gray-500">Zonas con pendiente, terreno irregular o maleza herbácea densa (&gt; 30cm).</span>
+              <span className="text-sm text-gray-600">Zonas con pendiente, terreno irregular o maleza herbácea densa (&gt; 30cm).</span>
             </div>
             {renderPercentageInput('dificultad_media', config.suplementos.dificultad_media, (v) => updateSuplemento('dificultad_media', v))}
           </div>
@@ -394,7 +365,7 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="block text-sm font-medium text-gray-900">Dificultad Alta</span>
-              <span className="text-xs text-gray-500 block mt-1">Zonas de difícil acceso, maleza leñosa/zarzas, o presencia de piedras/escombros.</span>
+              <span className="text-sm text-gray-600 block mt-1">Zonas de difícil acceso, maleza leñosa/zarzas, o presencia de piedras/escombros.</span>
             </div>
             {renderPercentageInput('dificultad_alta', config.suplementos.dificultad_alta, (v) => updateSuplemento('dificultad_alta', v))}
           </div>
@@ -402,13 +373,13 @@ const WeedingPricingConfigurator: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="block text-sm font-medium text-gray-900">Retirada de restos verdes</span>
-              <span className="text-xs text-gray-500 block mt-1">Recogida y gestión de los restos del desbroce.</span>
+              <span className="text-sm text-gray-600 block mt-1">Recogida y gestión de los restos del desbroce.</span>
             </div>
             {renderPercentageInput('retirada_restos', config.suplementos.retirada_restos, (v) => updateSuplemento('retirada_restos', v))}
           </div>
         </div>
       </div>
-
+      </SurchargesSection>
     </div>
   );
 };

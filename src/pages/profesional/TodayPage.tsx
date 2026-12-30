@@ -31,10 +31,6 @@ import { LoadError, PageSpinner } from './PageStates';
 // (/dashboard) y de quien lleva equipo (/empresa). Enseña UN aviso de configuración como mucho; todo lo que se
 // configura vive en «Mi negocio».
 
-const MOVED_NOTICE_KEY = 'garser:menu-unico:visto';
-/** Solo a quien ya conocía el panel anterior. */
-const MENU_CHANGED_AT = '2026-12-28';
-
 const SetupNotice: React.FC<{ title: string; detail: string }> = ({ title, detail }) => (
   <section aria-label="Tu cuenta" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
     <p className="flex items-start gap-2 text-base font-bold text-amber-900"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> {title}</p>
@@ -57,29 +53,6 @@ const PartialNotice: React.FC<{ detail: string }> = ({ detail }) => (
 const TeamNotice: React.FC = () => {
   const { data } = useCompanyTeam();
   return data ? <MemberSetupNotices members={data.members} servicesPath={PROVIDER_PATHS.team} /> : null;
-};
-
-const MovedNotice: React.FC = () => {
-  const { user } = useAuth();
-  const [seen, setSeen] = useState(() => {
-    try { return localStorage.getItem(MOVED_NOTICE_KEY) === '1'; } catch { return true; }
-  });
-  if (seen || !user?.created_at || user.created_at >= MENU_CHANGED_AT) return null;
-  return (
-    <section role="status" className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-4 text-base text-emerald-900">
-      <p className="flex-1"><span className="font-bold">Tus ajustes están ahora en «Mi negocio».</span> Tu horario, en «Agenda».</p>
-      <button
-        type="button"
-        onClick={() => {
-          try { localStorage.setItem(MOVED_NOTICE_KEY, '1'); } catch { /* navegación privada: volverá a salir */ }
-          setSeen(true);
-        }}
-        className="min-h-11 shrink-0 rounded-lg px-2 font-bold text-emerald-800 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-      >
-        Entendido
-      </button>
-    </section>
-  );
 };
 
 const nextLabel = (iso: string, count: number) => {
@@ -141,7 +114,7 @@ const TodayPage: React.FC = () => {
         {activationPending ? <ActivationResumeCard />
           : summary?.headline.tone === 'warning' ? <SetupNotice title={summary.headline.title} detail={summary.headline.detail} />
             : summary?.headline.tone === 'info' ? <PartialNotice detail={summary.headline.detail} />
-              : <>{isTeam && <TeamNotice />}<MovedNotice /></>}
+              : isTeam && <TeamNotice />}
 
         {failed && <LoadError text="No hemos podido cargarlo todo. Comprueba tu conexión." onRetry={refreshAll} />}
         {loading ? <PageSpinner /> : (

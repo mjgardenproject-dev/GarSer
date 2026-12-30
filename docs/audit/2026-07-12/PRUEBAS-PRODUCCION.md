@@ -2385,6 +2385,14 @@ Solo cambia la web: sin migraciones ni funciones. Con el móvil, en garser.es:
 - [ ] 66.7 «Conseguir clientes»: compartir el enlace, descargar el QR, abrir un mensaje de WhatsApp y un material para imprimir.
 - [ ] 66.8 Equipo: «Horario» de un empleado se ve igual, por días, y guarda. El empleado lo ve, pero no lo puede cambiar.
 
+## Sección 67 — Aviso del menú nuevo (2026-12-30)
+
+Solo cambia la web: sin migraciones ni funciones. En garser.es:
+
+- [ ] 67.1 Entrar con una cuenta de profesional (autónomo o empresa) de antes del 30-12-2026: sale «Hemos actualizado el menú» con los cuatro sitios.
+- [ ] 67.2 «Entendido» (o la X) lo quita. Cerrar la web y volver a entrar: ya no sale. En otro móvil u otro navegador sale una vez más.
+- [ ] 67.3 Con una cuenta de cliente, de empleado o un profesional recién registrado: no sale.
+
 ## Sección 36 — Cuestionario «Activa tu cuenta» y bienvenida del empleado (2026-11-11)
 
 Requisitos previos: migraciones **`20261111120000_invitacion_preconfigurada.sql`** y **`20261111130000_progreso_activacion.sql`** aplicadas ANTES del front. Una cuenta **nueva** de profesional aprobada (alias, p. ej. `tucorreo+activa@gmail.com`) y otra para el empleado (`tucorreo+empleado@gmail.com`). Diseño: `docs/activacion-profesional/01-diseno-cuestionarios.md`.
@@ -2431,6 +2439,7 @@ La web sale a producción **solo si**:
 | [ ] | Sección 64 verde — Agenda (64.2 y 64.4 son bloqueantes: bloquear y respetar reservas) |
 | [ ] | Sección 65 verde — Servicios, precios y reparto (65.2 y 65.3 son bloqueantes: los precios son los de siempre) |
 | [ ] | Sección 66 verde — Horario, «Conseguir clientes» y «atrás» (66.1, 66.2 y 66.6 son bloqueantes) |
+| [ ] | Sección 67 verde — Aviso del menú nuevo |
 | [ ] | Sección 57 verde — las fotos del cliente llegan al profesional (57.2 y 57.4 son bloqueantes: acepta el trabajo a ciegas) |
 
 **Cualquier fallo en las secciones 1, 2, 4 o 5 es bloqueante: NO se sale a producción.**

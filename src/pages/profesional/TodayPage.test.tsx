@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { format, addDays } from 'date-fns';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   requests: [] as unknown[], jobs: [] as unknown[], quotes: [] as unknown[], loadFailed: false, activation: false, team: false,
-  required: true, createdAt: '2027-01-01', rpc: vi.fn(async () => ({ error: null })),
+  required: true, rpc: vi.fn(async () => ({ error: null })),
 }));
-vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'pro', created_at: h.createdAt } }) }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'pro' } }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: { rpc: h.rpc } }));
 vi.mock('../../hooks/useBookingRequests', () => ({ useBookingRequests: () => ({ requests: h.requests, loading: false, loadFailed: h.loadFailed, workers: {}, refresh: vi.fn() }) }));
 vi.mock('../../hooks/useGardenerJobs', () => ({ useGardenerJobs: () => ({ jobs: h.jobs, loading: false, loadFailed: false, refresh: vi.fn() }) }));
@@ -32,7 +32,7 @@ const show = async () => { render(<MemoryRouter><TodayPage /></MemoryRouter>); a
 
 describe('«Hoy»', () => {
   beforeEach(() => {
-    Object.assign(h, { requests: [], jobs: [], quotes: [], loadFailed: false, activation: false, team: false, required: true, createdAt: '2027-01-01' });
+    Object.assign(h, { requests: [], jobs: [], quotes: [], loadFailed: false, activation: false, team: false, required: true });
     localStorage.clear();
   });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -55,7 +55,7 @@ describe('«Hoy»', () => {
   });
 
   it('enseña un solo aviso de configuración: activación, si no lo que falta, si no el equipo', async () => {
-    Object.assign(h, { activation: true, required: false, team: true, createdAt: '2026-01-01' });
+    Object.assign(h, { activation: true, required: false, team: true });
     await show();
     expect(screen.getByText('Continuar activación')).toBeTruthy();
     expect(screen.queryByText('Aún no apareces')).toBeNull();
@@ -68,19 +68,6 @@ describe('«Hoy»', () => {
     h.required = true;
     await show();
     expect(screen.getByRole('link', { name: 'Configurar a Ana' }).getAttribute('href')).toBe('/mi-negocio/equipo');
-  });
-
-  it('«Tus ajustes están ahora en Mi negocio» sale una vez, y solo a quien ya tenía cuenta', async () => {
-    await show();
-    expect(screen.queryByText(/Tus ajustes están ahora/)).toBeNull();
-    cleanup();
-    h.createdAt = '2026-01-01';
-    await show();
-    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
-    expect(screen.queryByText(/Tus ajustes están ahora/)).toBeNull();
-    cleanup();
-    await show();
-    expect(screen.queryByText(/Tus ajustes están ahora/)).toBeNull();
   });
 
   it('si algo no carga lo dice, y no afirma que está todo al día', async () => {

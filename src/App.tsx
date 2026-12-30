@@ -9,6 +9,7 @@ import ResetPassword from './components/auth/ResetPassword';
 import AdminRoute from './components/auth/AdminRoute';
 import Navbar from './components/layout/Navbar';
 import BottomNav from './components/layout/BottomNav';
+import MenuChangedNotice from './components/provider/MenuChangedNotice';
 import { isAdminPath, isApplyPath, isAuthPath, isBookingPath, isFocusedTaskPath, isMarketingPath, shouldShowBottomNav } from './utils/bottomNavVisibility';
 import SessionEndedNotice from './components/auth/SessionEndedNotice';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -633,6 +634,8 @@ const toUiStatus = (db: any): 'pending'|'active'|'denied'|null => {
       )}
       {/* QA-187: tampoco sobre la incidencia (formulario de un solo paso con su propio botón de enviar). */}
       {shouldShowBottomNav(location.pathname, Boolean(user)) && <BottomNav />}
+      {/* Una sola vez, a los profesionales que ya conocían el menú anterior. */}
+      {shouldShowBottomNav(location.pathname, Boolean(user)) && <MenuChangedNotice />}
     </div>
   );
 };
